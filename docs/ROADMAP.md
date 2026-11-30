@@ -3,7 +3,7 @@
 > Backlog vivo del proyecto. Lo abierto y priorizado arriba; lo terminado se
 > resume abajo y el detalle fino vive en `BITACORA.md` (el diario).
 
-Version actual: **v0.385.0**  ·  Ultima actualizacion del roadmap: 2026-11-30
+Version actual: **v0.386.0**  ·  Ultima actualizacion del roadmap: 2026-11-30
 
 ---
 
@@ -107,9 +107,15 @@ Version actual: **v0.385.0**  ·  Ultima actualizacion del roadmap: 2026-11-30
       tiempo / nivel). Nota: las cuentas viejas sin plan YA no quedan sin coach
       -> `coachCard` autogenera un plan por defecto desde el `cefr`; este boton
       permite afinarlo cuando cambie la meta o el tiempo.
-- [ ] **Coach "Empezar la clase" lanza DIRECTO la actividad** de la competencia
-      `startSkill` del plan, en vez de solo navegar a `#/unidad/:id`. Requiere
-      integrar con los POPs de skill (`unit-content` / `skill-class`).
+- [x] **Coach "Empezar la clase" lanza DIRECTO la actividad** (v0.386.0).
+      Se extrajo `openSkillActivity(unit, skill, opts)` de adentro de
+      `skillPop()` (unit-content.js) a una funcion exportada -- UNICA fuente
+      de verdad de "que pantalla abre cada competencia", reusada por la
+      rueda del hub Y por el coach. El boton del coach ya NO navega a
+      `/competencia/:skill` (una pantalla generica que ni siquiera leia el
+      `?unit=` que le mandaban -- bug real encontrado de paso) sino que abre
+      la actividad real de una vez. Tambien se extrajo `maybeShowUnitReport`
+      para que el boletin se abra igual al completar, sin pasar por el hub.
 - [x] **Reading/Listening -> cuaderno de errores** (v0.313.0). Los labs de
       opcion multiple ya registran sus fallos con su `skill`, asi que esas
       pestanas del cuaderno dejan de estar vacias. El `why` usa la explicacion
@@ -186,6 +192,10 @@ Version actual: **v0.385.0**  ·  Ultima actualizacion del roadmap: 2026-11-30
 ---
 
 ## Enviado recientemente (resumen — detalle en BITACORA.md)
+
+- [x] **v0.386.0 — Coach: "Empezar la clase" lanza DIRECTO la actividad.**
+      Ver detalle arriba (P1). Bug real de paso: la ruta vieja ni siquiera
+      leia el parametro de unidad que le mandaban.
 
 - [x] **v0.385.0 — Katakana completo (Fase 2 de japones).** Las 46 sonidos
       base del gojuon en katakana, con ejemplos de palabras prestadas

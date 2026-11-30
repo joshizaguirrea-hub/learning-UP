@@ -4,12 +4,12 @@
  * Cache-first para el "app shell". La version se sincroniza con VERSION via
  * tools/stamp_version.py (ADR-002): NO editar CACHE a mano en cada release.
  */
-const CACHE = "linguapath-v0.385.0";
+const CACHE = "linguapath-v0.386.0";
 
 const SHELL = [
   "./",
   "./index.html",
-  "./styles/app.css?v=0.385.0",
+  "./styles/app.css?v=0.386.0",
   "./manifest.json",
   "./assets/icons/icon-192.png",
   "./assets/icons/icon-512.png",

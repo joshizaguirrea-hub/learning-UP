@@ -8,6 +8,10 @@
  *   - meta cumplida -> "Ya cumpliste tu meta, ¿seguimos o descansas?".
  * Habla FLUIDO (voz ya corregida) y ofrece los botones acordes al momento.
  *
+ * El boton principal ("Empezar la clase de hoy") lanza DIRECTO la actividad
+ * de la competencia sugerida (ver openSkillActivity en features/unit-content.js)
+ * -- ya NO navega a una pantalla generica que obligaba a un clic extra.
+ *
  * Logica pura en core/daily-guide.js; aqui solo presentacion + voz + navegacion.
  */
 import { el } from "../ui/dom.js";
@@ -22,6 +26,8 @@ import { loadStudyPlan } from "../ui/study-plan-store.js";
 import { SKILL_LABEL } from "../core/study-plan.js";
 import { buildStudyPlan } from "../core/study-plan.js";
 import { saveStudyPlan } from "../ui/study-plan-store.js";
+import { openSkillActivity, maybeShowUnitReport } from "./unit-content.js";
+import { lessonForSkill } from "./skill-class.js";
 
 let lastSpoken = ""; // evita repetir el MISMO saludo al revisitar el inicio
 
@@ -79,17 +85,21 @@ function renderInto(card, user, session, plan, resting) {
 
   const goToUnit = () => {
     cancelCloud();
-    if (session.unit) {
-      // Si tenemos un plan con una skill sugerida, vamos directo a ella
-      const skill = session.order && session.order[0];
-      if (skill) {
-        go("/competencia/" + skill + "?unit=" + session.unit.id);
-      } else {
-        go("/unidad/" + session.unit.id);
-      }
-    } else {
-      go("/curso");
-    }
+    if (!session.unit) { go("/curso"); return; }
+    // Lanza DIRECTO la actividad de la competencia que sugiere el plan (ver
+    // features/unit-content.js: openSkillActivity, unica fuente de verdad de
+    // "que pantalla abre cada competencia" -- antes esto navegaba a
+    // /competencia/:skill, una pantalla GENERICA que ni siquiera lee la
+    // unidad y solo lista lecciones para hacer clic de nuevo. Pedido del
+    // roadmap P1: que el boton del coach ahorre ese paso extra.
+    const skill = session.order && session.order[0];
+    if (!skill) { go("/unidad/" + session.unit.id); return; }
+    const lesson = lessonForSkill(session.unit, skill);
+    openSkillActivity(session.unit, skill, {
+      userId: user.id,
+      lessonId: lesson?.id,
+      onComplete: () => maybeShowUnitReport(session.unit, user),
+    });
   };
 
   // Botones segun el momento del dia.

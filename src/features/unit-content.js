@@ -84,8 +84,7 @@ export function unitContent(unit, progressMap, user, bonusDone = new Set()) {
   let reportShown = false;
   const onSkillDone = async () => {
     if (reportShown || !user?.id) return;
-    const fresh = await getCourseProgress(user.id);
-    if (isUnitComplete(unit, fresh)) { reportShown = true; openUnitReport(unit, fresh, user); }
+    reportShown = await maybeShowUnitReport(unit, user);
   };
 
   // POP central: el profe mirando al alumno. En modo humano (default) llena el
@@ -201,6 +200,67 @@ export function unitContent(unit, progressMap, user, bonusDone = new Set()) {
     bonusPops);
 }
 
+/**
+ * Lanza DIRECTO la actividad real de una competencia para una unidad dada.
+ * UNICA fuente de verdad de "que pantalla corresponde a cada competencia"
+ * -- antes esto vivia SOLO adentro de skillPop() (la rueda del hub); ahora
+ * tambien lo usa el coach del dia (features/daily-guide.js) para que su
+ * boton "Empezar la clase" abra la actividad de una vez, en vez de mandar a
+ * una pantalla generica que ni siquiera sabe en que unidad estabas (ver
+ * docs/ROADMAP.md, P1: "Coach Empezar la clase lanza DIRECTO la actividad").
+ * @param {object} unit
+ * @param {string} skill - uno de SKILL_META (grammar/vocabulary/reading/...)
+ * @param {{userId?: string, lessonId?: string, onComplete?: Function}} [opts]
+ */
+export function openSkillActivity(unit, skill, opts = {}) {
+  const { userId, lessonId, onComplete } = opts;
+  const markDone = () => onComplete?.();
+
+  // Reading = lectura en voz alta con feedback de pronunciacion de Bymax.
+  // Speaking = escucha y repite (Bymax dice, tu repites; autoevaluacion sin mic).
+  // El resto de competencias = clase interactiva con Bymax.
+  if (skill === "reading") {
+    openReadingLab(unit, { userId, progressId: lessonId, onComplete: markDone });
+  } else if (skill === "speaking") {
+    // Japones: de palabras sueltas ya conocidas a frases completas (ver
+    // ADR-008 y features/speaking-ja.js) -- arrancar directo en frases con
+    // particulas/conjugacion es tirar al alumno a la alberca honda.
+    if (unit.language === "ja") openJaSpeaking(unit, { userId, progressId: "speaking-" + unit.id, onComplete: markDone });
+    else openSpeaking(unit, { repeat: true, userId, progressId: "speaking-" + unit.id, onComplete: markDone });
+  } else if (skill === "listening") {
+    // Japones: la historia libre de IA examina con material nuevo que nadie
+    // puede entender todavia (ver ADR-008). Primero se entrena el oido con
+    // vocabulario YA visto (features/listening-lab-ja.js); la historia con
+    // IA queda ahi mismo como reto opcional/avanzado.
+    if (unit.language === "ja") openJaListeningLab(unit, { userId, onComplete: markDone });
+    else openListeningLab(unit, { userId, onComplete: markDone });
+  } else if (skill === "writing") {
+    // Japones: el hub generico de Writing asume que el alumno ya TECLEA el
+    // idioma meta (ensayos, correos...) -- no aplica si todavia no sabe leer
+    // kana. Se manda al puente propio (ver features/writing-ja.js), nunca al
+    // mismo menu de ensayos libres que usan los demas idiomas.
+    if (unit.language === "ja") openJaWriting(unit, { userId, onComplete: markDone });
+    else openWriting(unit, { userId, onComplete: markDone });
+  } else if (skill === "vocabulary") {
+    openVocabClass(unit, { userId, progressId: lessonId, onComplete: markDone });
+  } else {
+    openSkillClass(unit, skill, { userId, onComplete: markDone });
+  }
+}
+
+/**
+ * Si la unidad ya quedo completa, abre su boletin. Compartido entre el hub
+ * (que ademas evita repetirlo con `reportShown`, ver onSkillDone arriba) y
+ * el coach del dia, que lanza la actividad SIN pasar por el hub.
+ * @returns {Promise<boolean>} true si el boletin se abrio
+ */
+export async function maybeShowUnitReport(unit, user) {
+  if (!user?.id) return false;
+  const fresh = await getCourseProgress(user.id);
+  if (isUnitComplete(unit, fresh)) { openUnitReport(unit, fresh, user); return true; }
+  return false;
+}
+
 /** Boton "Cuaderno de la unidad": errores acumulados + vocabulario + pronombres
  * del capitulo (repaso y estudio). La profe lo llena al terminar cada clase. */
 function notebookButton(unit, user) {
@@ -270,67 +330,18 @@ function skillPop(key, unit, progressMap, user, onSkillDone) {
   // navegacion: o toda la pantalla esta en inmersion, o ninguna parte lo esta.
   const name = skillLabel(key, navLang(unit));
   const lesson = lessonForSkill(unit, key);
-  // Al terminar una competencia: dispara el enganche de la unidad (revisa si ya
-  // esta completa para abrir el boletin). Sin esto, el clic moria con
-  // ReferenceError (markDone no existia) -> "no pasa nada".
-  const markDone = () => onSkillDone?.();
   // Check: speaking usa id sintetico; el resto, el id de su leccion.
   const doneId = key === "speaking" ? "speaking-" + unit.id : lesson?.id;
   const done = doneId ? progressMap[doneId]?.status === "done" : false;
   const check = el("span", { class: "absolute top-1 right-1 w-5 h-5 text-white bg-emerald-600/80 rounded-full p-0.5" + (done ? "" : " hidden"), html: ICONS.check });
 
-  // Reading = lectura en voz alta con feedback de pronunciacion de Bymax.
-  // Speaking = escucha y repite (Bymax dice, tu repites; autoevaluacion sin mic).
-  // El resto de competencias = clase interactiva con Bymax.
-  let onclick;
-  if (key === "reading") {
-    onclick = () => openReadingLab(unit, {
-      userId: user?.id, progressId: lesson?.id,
-      onComplete: markDone,
-    });
-  } else if (key === "speaking") {
-    // Japones: de palabras sueltas ya conocidas a frases completas (ver
-    // ADR-008 y features/speaking-ja.js) -- arrancar directo en frases con
-    // particulas/conjugacion es tirar al alumno a la alberca honda.
-    onclick = (unit.language === "ja")
-      ? () => openJaSpeaking(unit, { userId: user?.id, progressId: "speaking-" + unit.id, onComplete: markDone })
-      : () => openSpeaking(unit, {
-          repeat: true, userId: user?.id, progressId: "speaking-" + unit.id,
-          onComplete: markDone,
-        });
-  } else if (key === "listening") {
-    // Japones: la historia libre de IA examina con material nuevo que nadie
-    // puede entender todavia (ver ADR-008). Primero se entrena el oido con
-    // vocabulario YA visto (features/listening-lab-ja.js); la historia con
-    // IA queda ahi mismo como reto opcional/avanzado.
-    onclick = (unit.language === "ja")
-      ? () => openJaListeningLab(unit, { userId: user?.id, onComplete: markDone })
-      : () => openListeningLab(unit, {
-          userId: user?.id,
-          onComplete: markDone,
-        });
-  } else if (key === "writing") {
-    // Japones: el hub generico de Writing asume que el alumno ya TECLEA el
-    // idioma meta (ensayos, correos...) -- no aplica si todavia no sabe leer
-    // kana. Se manda al puente propio (ver features/writing-ja.js), nunca al
-    // mismo menu de ensayos libres que usan los demas idiomas.
-    onclick = (unit.language === "ja")
-      ? () => openJaWriting(unit, { userId: user?.id, onComplete: markDone })
-      : () => openWriting(unit, {
-          userId: user?.id,
-          onComplete: markDone,
-        });
-  } else if (key === "vocabulary") {
-    onclick = () => openVocabClass(unit, {
-      userId: user?.id, progressId: lesson?.id,
-      onComplete: markDone,
-    });
-  } else {
-    onclick = () => openSkillClass(unit, key, {
-      userId: user?.id,
-      onComplete: markDone,
-    });
-  }
+  const onclick = () => openSkillActivity(unit, key, {
+    userId: user?.id, lessonId: lesson?.id,
+    // Al terminar una competencia: dispara el enganche de la unidad (revisa si
+    // ya esta completa para abrir el boletin). Sin esto, el clic moria con
+    // ReferenceError (markDone no existia) -> "no pasa nada".
+    onComplete: () => onSkillDone?.(),
+  });
 
   return el("button", {
     type: "button",
