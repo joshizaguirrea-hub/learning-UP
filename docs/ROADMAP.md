@@ -3,7 +3,7 @@
 > Backlog vivo del proyecto. Lo abierto y priorizado arriba; lo terminado se
 > resume abajo y el detalle fino vive en `BITACORA.md` (el diario).
 
-Version actual: **v0.316.0**  ·  Ultima actualizacion del roadmap: 2026-10-26
+Version actual: **v0.384.0**  ·  Ultima actualizacion del roadmap: 2026-11-30
 
 ---
 
@@ -175,6 +175,20 @@ Version actual: **v0.316.0**  ·  Ultima actualizacion del roadmap: 2026-10-26
 ---
 
 ## Enviado recientemente (resumen — detalle en BITACORA.md)
+
+- [x] **v0.384.0 — Bug de microfono en Vocabulario: la voz de la IA se
+      mezclaba con la del alumno.** Reportado por Johsua: al tocar "Repetir
+      palabra" en el POP de vocabulario (pestana "Aprende"), se escuchaba un
+      audio enredado entre la voz de la profe y la del alumno. Causa real en
+      `features/vocab-class.js: repeatMic()`: el boton llamaba `say(w.clean)`
+      (la IA repite la palabra) y 800ms despues arrancaba el microfono -- si
+      el audio (sobre todo TTS en la nube) tardaba mas de 800ms en terminar,
+      el microfono grababa la bocina todavia sonando, mezclada con la voz del
+      alumno. Fix: se quita el `say()` de `repeatMic()` (la palabra ya se dice
+      sola al entrar a la pantalla y hay un boton "Escuchar" aparte) y se
+      agrega `stopVoice()` antes de escuchar, por si quedaba sonando algo de
+      "Escuchar"/"Lento". Ahora el boton del microfono SOLO escucha al
+      alumno, nunca reproduce audio de la IA.
 
 - [x] **v0.316.0 — Limite de uso en el Worker (anti-abuso).** OpenAI es
       prepago: un alumno normal cuesta ~$0.18/mes, pero uno con un script a

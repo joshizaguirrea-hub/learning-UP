@@ -322,10 +322,16 @@ export function openVocabClass(unit, opts = {}) {
     // Continuar de las pestañas via opts.onDone (ver buildContentTabs abajo).
 
     // --- Repetir con microfono (una toma) --------------------------------
-    function repeatMic() {
+function repeatMic() {
       if (listening) { dictation?.stop(); return; }
       heardBox.textContent = "";
-      say(w.clean); // oye el modelo antes de repetir
+      // NO se reproduce la voz de la IA aqui: el boton es para ESCUCHAR al
+      // alumno, no para que la profe hable de nuevo. Si suena mientras el
+      // microfono empieza a grabar, la bocina se mezcla con la voz del
+      // alumno (bug reportado: "se enreda mi voz con la de la teacher").
+      // La palabra ya se dice sola al entrar (arriba) y hay un boton
+      // "Escuchar" aparte si el alumno quiere oirla de nuevo.
+      stopVoice(); // por si quedo sonando algo de "Escuchar"/"Lento"
       dictation = createDictation({
         lang: mic,
         onStart: () => { listening = true; repeatBtn.classList.add("animate-pulse"); repeatBtn.lastChild.textContent = "Escuchando... (toca para parar)"; },
