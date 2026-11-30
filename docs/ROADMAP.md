@@ -135,9 +135,20 @@ Version actual: **v0.384.0**  ·  Ultima actualizacion del roadmap: 2026-11-30
       96 vocab nuevo, sin colisiones de id. `tools/check_level_offer.py`
       confirma: fr ya NO se ajusta a A1 cuando se pide A2 -- los 3 idiomas no
       ingleses (fr/it/pt) quedan simetricos en A1+A2.
-- [ ] **Japones A1** (ja). Voz `ja-JP` cableada; falta contenido A1. OJO:
-      ademas falta agregar "ja" al mapa `SPEECH` de `data/languages.js`
-      (`unitTts`/`unitMic`) -- hoy caeria a voz inglesa aunque hubiera unidades.
+- [x] **Japones A1 (ja1-ja8) COMPLETO y PUBLICADO** -- esta linea estaba
+      DESACTUALIZADA (decia "falta contenido"): las 8 unidades existen,
+      estan registradas en `units/index.js`, `enabled: true` en
+      `languages.js` y "ja" ya esta en el mapa `SPEECH` (`unitTts`/`unitMic`
+      -> `ja-JP`). Ademas de las unidades, japones tiene MAS trabajo
+      dedicado que fr/it/pt porque usa 3 sistemas de escritura: romaji
+      primero para hablar/vocabulario (ADR-008), laboratorio de Hiragana
+      propio (`/escritura`, 46 sonidos del gojuon con SRS), listening y
+      speaking ESCALONADOS especificos (`core/listening-ja.js`,
+      `core/speaking-ja.js`) en vez de los genericos. Detalle de fases
+      (Hiragana completo: Fase 0-1 HECHAS; Katakana, trazos, Kanji N5:
+      Fases 2-4 pendientes) vive en `docs/ROADMAP-JAPONES.md`, que es la
+      fuente de verdad para japones -- esta lista general solo resume
+      "tiene contenido si/no".
 - [x] **Portugues A2** (v0.350.0). 8 unidades nuevas (pt9-pt16): o fim de
       semana passado (preterito perfeito -er/-ir + irregulares ir/fazer/
       estar), viagem (mas irregulares: vim/pude/quis/disse/tive), na cidade
