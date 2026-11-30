@@ -149,13 +149,36 @@ Camino 2 - ESCRITURA (hiragana -> katakana -> kanji basico, a tu ritmo)
       caracteres ya estan en SRS con `reps >= 1` (reusa el patron de
       `srsStats` en `services/srs.js`).
 
-## Fase 2 — Katakana
+## Fase 2 — Katakana — HECHO (2026-11-30)
 
-- [ ] Mismo patron que Hiragana (visualmente parecidos a su contraparte
-      hiragana, aprovechar esa asociacion en la mnemotecnia: "katakana ANGULAR,
-      hiragana REDONDEADO").
-- [ ] Vocabulario de prestamo (`コーヒー`, `テレビ`...) como ejemplos --
-      motivador porque se reconocen palabras ya conocidas en otro idioma.
+- [x] **Catalogo completo de Katakana** (`data/kana-katakana.js`): los 46
+      sonidos base del gojuon, mismo molde exacto que Hiragana (`{id, kana,
+      romaji, row, mnemonic, example}`). Mnemotecnia aprovechando la
+      asociacion visual pedida ("katakana ANGULAR, hiragana REDONDEADO":
+      trazos rectos vs. curvos en cada descripcion).
+- [x] **Vocabulario de prestamo como ejemplo de cada caracter** (`コーヒー`
+      koohii=cafe, `テレビ` terebi=television, `ホテル` hoteru=hotel,
+      `ロボット` robotto=robot...) -- motivador porque el alumno reconoce
+      palabras que YA sabe en espanol/ingles, solo que en un alfabeto nuevo.
+- [x] **Motor generalizado, no duplicado** (DRY): `core/kana-lab.js` ya NO
+      importa `HIRAGANA` fijo -- `charsForRow(catalog, row)`,
+      `kanaRows(catalog)` y `buildKanaQuiz(catalog, chars, opts)` reciben el
+      catalogo como parametro, asi el MISMO motor sirve para los dos
+      silabarios (y para Kanji en Fase 4, el dia que llegue).
+- [x] **UI con pestanas Hiragana / Katakana** (`features/kana-lab.js`): la
+      pantalla de "Escritura japonesa" ahora deja elegir el silabario activo;
+      cada uno con su propia tabla del gojuon, su propio ejemplo de "como se
+      integran las silabas" (hiragana: konnichiwa; katakana: kamera) y sus
+      lotes de practica (Aprende -> Quiz -> SRS, identico ciclo que ya
+      funcionaba). Acento de color propio por silabario (rose=hiragana,
+      sky=katakana) para que el alumno nunca se confunda en cual esta parado.
+- [x] **Tests actualizados y extendidos** (`tests/kana-lab.test.mjs`): la
+      bateria de pruebas ahora es generica (`runSuite()`) y corre contra
+      AMBOS catalogos sin duplicar asserts, mas una prueba de que hiragana y
+      katakana no comparten ids entre si.
+- [ ] Pendiente (no bloqueante): dakuten/handakuten y yoon de Katakana
+      (`ガズダバパ`, `キャシャ`...) -- mismo pendiente que ya tenia Hiragana
+      en la Fase 1, se puede atacar junto para los dos silabarios a la vez.
 
 ## Fase 3 — Escribir de VERDAD (trazos)
 
@@ -216,4 +239,4 @@ Son candidatas a limpiar del todo mas adelante:
 4. **Kanji al final**: es lo mas pesado y lo que mas se beneficia de ya tener
    hiragana/katakana solidos (las lecturas furigana dejan de hacer falta).
 
-_Ultima actualizacion: 2026-11-24 · Autor: Horus_
+_Ultima actualizacion: 2026-11-30 · Autor: Horus_

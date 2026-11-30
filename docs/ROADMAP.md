@@ -3,7 +3,7 @@
 > Backlog vivo del proyecto. Lo abierto y priorizado arriba; lo terminado se
 > resume abajo y el detalle fino vive en `BITACORA.md` (el diario).
 
-Version actual: **v0.384.0**  ·  Ultima actualizacion del roadmap: 2026-11-30
+Version actual: **v0.385.0**  ·  Ultima actualizacion del roadmap: 2026-11-30
 
 ---
 
@@ -186,6 +186,13 @@ Version actual: **v0.384.0**  ·  Ultima actualizacion del roadmap: 2026-11-30
 ---
 
 ## Enviado recientemente (resumen — detalle en BITACORA.md)
+
+- [x] **v0.385.0 — Katakana completo (Fase 2 de japones).** Las 46 sonidos
+      base del gojuon en katakana, con ejemplos de palabras prestadas
+      (cafe, hotel, robot...). Motor (`core/kana-lab.js`) GENERALIZADO para
+      aceptar cualquier catalogo (ya no esta atado a Hiragana) y UI de
+      "Escritura japonesa" con pestanas Hiragana/Katakana. Detalle completo
+      en `docs/ROADMAP-JAPONES.md`, Fase 2.
 
 - [x] **v0.384.0 — Bug de microfono en Vocabulario: la voz de la IA se
       mezclaba con la del alumno.** Reportado por Johsua: al tocar "Repetir
