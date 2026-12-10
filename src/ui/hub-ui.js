@@ -149,7 +149,9 @@ export function activityCard({ href, onClick, grad, icon, watermark, avatarSrc, 
           : null)),
   ];
 
-  const shape = featured ? "aspect-[16/9] sm:aspect-[21/9]" : "aspect-[4/3] sm:aspect-[16/11]";
+  // Protagonista: altura FIJA y compacta (antes un aspect-ratio que en monitor
+  // ocupaba casi toda la pantalla). Las secundarias siguen con aspect-ratio.
+  const shape = featured ? "h-44 sm:h-40 lg:h-44" : "aspect-[4/3] sm:aspect-[16/11]";
   const cls =
     "group relative overflow-hidden rounded-3xl shadow-xl " + shape + " " +
     (locked
