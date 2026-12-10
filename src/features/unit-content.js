@@ -107,7 +107,7 @@ export function unitContent(unit, progressMap, user, bonusDone = new Set()) {
   // una burbuja (ver unit-coach.js), nunca abre una clase sin que el alumno elija.
   const hero = activityCard({
     grad: accentGrad("brand"), icon: ICONS.chat, featured: true,
-    photoSrc: teacherPortraitSrc("course"),
+    avatarSrc: teacherPortraitSrc("course"),
     badge: "NUEVO",
     title: "Tu clase con " + name,
     subtitle: "Toca para que " + name + " te diga que te falta, o elige una competencia abajo.",
