@@ -82,7 +82,7 @@ export async function renderUnit(container, params, user) {
       onclick: () => go("/repaso"),
     }, "Repasar ahora"));
 
-  mount(container, el("div", { class: "max-w-4xl mx-auto space-y-6" }, header, content, review));
+  mount(container, el("div", { class: "space-y-6" }, header, content, review));
   focusMainHeading(container);
 }
 

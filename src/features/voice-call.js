@@ -5,9 +5,11 @@
  * Inmersion total en ingles. Reusa askBymax (Worker), createDictation
  * (voz->texto) y speakBilingual con onDone (texto->voz) para encadenar turnos.
  *
- * Desde la PRINCIPAL el alumno ELIGE el tema (escribe, toma una sugerencia o deja
- * que Bymax le recomiende). Con {title} fijo (p.ej. desde una unidad) arranca
- * directo sin selector.
+ * Siempre arranca con un tema FIJO (`opts.title`): la unidad en curso (ver
+ * features/unit-content.js) o una escena de roleplay (ver features/speaking-coach.js).
+ * El flujo "el alumno elige que hacer hoy, sin tema fijo" vive aparte en
+ * features/speaking-assistant.js (motor compartido bymax-session.js, mismo
+ * look que una clase) -- no en este modal de llamada clasica.
  */
 import { el } from "../ui/dom.js";
 import { robotAvatar, teacherName } from "../ui/robot.js";
@@ -23,18 +25,10 @@ import { buildFeedbackDashboard } from "./feedback-dashboard.js";
 import { recordSpeakingScore, getSpeakingScore } from "../core/speaking-score.js";
 import { micCode, languageName } from "../data/languages.js";
 
-// Temas sugeridos (en ingles: la charla es en ingles). Bymax puede recomendar uno.
-const TOPIC_IDEAS = [
-  "Travel & adventures", "Food & cooking", "Movies & series", "Music",
-  "Technology & gadgets", "Sports", "Dreams & goals", "Your weekend",
-  "Hobbies", "Family & friends", "A funny story", "Your favorite place",
-];
-
 /**
  * @param {object} [opts]
- * @param {string} [opts.title] - tema fijo (si viene, no muestra selector)
+ * @param {string} opts.title - tema de la llamada (unidad o escena de roleplay)
  * @param {string} [opts.level] - nivel MCER del alumno
- * @param {boolean} [opts.chooseTopic] - forzar selector de tema
  * @param {string} [opts.mode] - modo IA: "conversation" (def) o "roleplay"
  * @param {string} [opts.label] - palabra para el titulo (def "Llamada")
  * @param {string} [opts.userId] - para guardar el Speaking Score y el feedback
@@ -43,8 +37,7 @@ export function openVoiceCall(opts = {}) {
   const name = teacherName("speaking");
   const level = opts.level || "B1";
   const userId = opts.userId || "anon";
-  const fixedTopic = opts.title;
-  const chooseTopic = opts.chooseTopic || !fixedTopic;
+  const fixedTopic = opts.title || "general";
   const mode = opts.mode || "conversation";
   const callWord = opts.label || "Llamada";
   const targetLang = opts.targetLang || "en"; // idioma META (en | pt...)
@@ -57,7 +50,6 @@ export function openVoiceCall(opts = {}) {
   const stopAudio = () => { cancelCloud(); if ("speechSynthesis" in window) window.speechSynthesis.cancel(); };
   const close = () => { ended = true; dictation?.abort(); stopAudio(); overlay.remove(); };
 
-  // Contenedor de la tarjeta: primero el selector (o directo la llamada).
   const body = el("div", { class: "mt-4 flex-1 min-h-0 overflow-y-auto" });
   const heading = el("p", { class: "font-bold text-emerald-300" }, callWord + " con " + name);
 
@@ -76,62 +68,9 @@ export function openVoiceCall(opts = {}) {
   }, card);
   document.body.append(overlay);
 
-  if (chooseTopic) renderTopicPicker();
-  else startCall(fixedTopic);
+  startCall(fixedTopic);
 
-  // --- Paso 1: elegir tema ---------------------------------------------------
-  function renderTopicPicker() {
-    heading.textContent = "\u00bfDe qu\u00e9 quieres hablar?";
-    const input = el("input", {
-      type: "text", maxlength: "60",
-      class: "w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-slate-100 " +
-        "placeholder:text-slate-500 focus:outline focus:outline-2 focus:outline-emerald-400",
-      placeholder: "Escribe un tema... (viajes, comida, tu fin de semana)",
-      "aria-label": "Tema de la conversacion",
-    });
-    input.addEventListener("keydown", (e) => { if (e.key === "Enter") begin(); });
-
-    const chips = el("div", { class: "mt-3 flex flex-wrap gap-2 justify-center" },
-      ...TOPIC_IDEAS.slice(0, 8).map((t) => el("button", {
-        type: "button",
-        class: "text-sm px-3 py-1.5 rounded-full bg-emerald-500/15 text-emerald-200 border border-emerald-500/30 hover:bg-emerald-500/25 focus:outline focus:outline-2 focus:outline-emerald-400",
-        onclick: () => { input.value = t; input.focus(); },
-      }, t)));
-
-    const recommend = el("button", {
-      type: "button",
-      class: "mt-4 w-full px-4 py-2.5 rounded-xl border border-white/15 bg-white/5 text-slate-200 hover:bg-white/10 focus:outline focus:outline-2 focus:outline-white",
-      onclick: () => {
-        const pick = TOPIC_IDEAS[Math.floor(Math.random() * TOPIC_IDEAS.length)];
-        input.value = pick;
-        input.focus();
-      },
-    }, "\uD83C\uDFB2 " + name + " me recomienda un tema");
-
-    const startBtn = el("button", {
-      type: "button",
-      class: "mt-3 w-full px-5 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-semibold hover:brightness-110 focus:outline focus:outline-2 focus:outline-emerald-300",
-      onclick: begin,
-    }, "Empezar llamada \u2192");
-
-    function begin() {
-      const topic = (input.value || "").trim() || TOPIC_IDEAS[Math.floor(Math.random() * TOPIC_IDEAS.length)];
-      startCall(topic);
-    }
-
-    if (!bymaxAiEnabled) {
-      body.replaceChildren(el("p", { class: "text-slate-300 text-sm py-6" },
-        "La llamada necesita a " + name + " IA activo (Worker). Vuelve pronto."));
-      return;
-    }
-
-    body.replaceChildren(
-      el("p", { class: "text-sm text-slate-400 mb-3" }, "T\u00fa eliges. " + name + " te habla en " + langEs + " de lo que quieras practicar."),
-      input, chips, recommend, startBtn);
-    setTimeout(() => input.focus(), 50);
-  }
-
-  // --- Paso 2: la llamada ----------------------------------------------------
+  // --- La llamada ----------------------------------------------------
   function startCall(topic) {
     const history = [];
     const allTurns = []; // transcripcion completa (para evaluar al final)
@@ -270,7 +209,7 @@ export function openVoiceCall(opts = {}) {
         title: "Tu feedback de la llamada",
         stats,
         lang: targetLang,
-        onRetry: () => { ended = false; if (fixedTopic) startCall(fixedTopic); else renderTopicPicker(); },
+        onRetry: () => { ended = false; startCall(fixedTopic); },
         onClose: close,
         retryLabel: "Otra llamada",
       }));

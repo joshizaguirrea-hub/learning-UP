@@ -33,7 +33,7 @@ export async function renderCourse(container, user) {
   // pantalla de la unidad (unit.js) y "Mi Plan" (map.js) -- una sola verdad.
   const bonusDone = await getRequiredBonusCompletion(user.id, units);
 
-  mount(container, el("div", { class: "max-w-4xl mx-auto space-y-6" },
+  mount(container, el("div", { class: "space-y-6" },
     backHome(),
     screenHeader({
       icon: ICONS.book, grad: accentGrad("brand"),

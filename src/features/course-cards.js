@@ -80,7 +80,7 @@ export function courseCards(units, progressMap, bonusDone = new Set()) {
       el("h2", { class: "text-lg font-bold" }, "Tu curso"),
       el("span", { class: "text-xs text-slate-500" }, `${units.length} temas`)),
     el("p", { class: "text-slate-400 text-sm mt-1" }, "Completa una unidad para desbloquear la siguiente."),
-    el("div", { class: "mt-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3" }, ...tiles));
+    el("div", { class: "mt-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4" }, ...tiles));
 }
 
 /** Tarjeta BLOQUEADA: mismo tama\u00f1o, en gris, con candado y sin enlace. */

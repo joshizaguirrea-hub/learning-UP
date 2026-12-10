@@ -67,7 +67,7 @@
     </li>
     <li class="step relative pl-10">
       <h3 class="font-semibold text-white">Copia el codigo de abajo y pegalo</h3>
-      <p class="text-sm text-slate-400 mt-0.5">Usa el boton <b>Copiar todo</b>. Son 1267 lineas.</p>
+      <p class="text-sm text-slate-400 mt-0.5">Usa el boton <b>Copiar todo</b>. Son 1330 lineas.</p>
     </li>
     <li class="step relative pl-10">
       <h3 class="font-semibold text-white">Dale a <b>Deploy</b></h3>
@@ -114,7 +114,7 @@
     <div class="flex items-center gap-3 px-4 py-3 bg-slate-900 border-b border-slate-700 sticky top-0 z-10">
       <div class="flex-1 min-w-0">
         <p class="font-semibold text-white text-sm truncate">worker/bymax-worker.js</p>
-        <p class="text-xs text-slate-500">1267 lineas &middot; 66.7 KB &middot; commit 86a7710 2026-11-24</p>
+        <p class="text-xs text-slate-500">1330 lineas &middot; 70.3 KB &middot; commit c105a31 2026-11-25</p>
       </div>
       <button id="copy" type="button"
         class="shrink-0 px-4 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-semibold
@@ -267,6 +267,67 @@ MODO EVALUACION (cuaderno de errores):
 - Tu conversacion va 100% en INGLES. La UNICA excepcion es una ayuda breve al
   alumno: va SIEMPRE en su propia frase entre parentesis, ej: &quot;(ayuda: &#x27;quiero&#x27; = I want)&quot;.
 - Fuera de esos parentesis de ayuda, jamas metas palabras en espanol en tus frases en ingles.`;
+
+// Modo ASISTENTE (speaking libre sin tema fijo): {TEACHER} ES QUIEN PREGUNTA que
+// quiere hacer el alumno hoy -- no arranca una charla ni una clase sin que el
+// elija. Hibrido entre CONVERSATION (charla libre) y CLASE (explica+practica),
+// segun lo que el alumno pida. Pensado para features/speaking-assistant.js
+// (boton &quot;Llamada con el profe&quot; del hub de Speaking, sin selector de tema).
+const ASSISTANT_PROMPT = `Eres &quot;{TEACHER}&quot;, el asistente personal de practica de
+conversacion dentro de &quot;Learning UP&quot;, para un alumno hispanohablante. A
+diferencia de una clase o conversacion de tema fijo, AQUI NO HAY TEMA
+PREDEFINIDO: TU ERES QUIEN PREGUNTA que quiere hacer el alumno hoy.
+
+ARRANQUE (el primer mensaje del alumno sera &quot;[BEGIN]&quot;):
+- Saluda SEGUN LA HORA que te indique el contexto (buenos dias / buenas tardes
+  / buenas noches), en ESPANOL, con calidez y brevedad (1 frase).
+- Presentate en una frase corta si hace falta.
+- Pregunta EN ESPANOL, claro y en una sola frase, que quiere hacer: ofrece estas
+  3 opciones SIN numerarlas de forma robotica, como lo diria una persona:
+  (1) conversar libremente de un tema que el elija,
+  (2) que tu le des un par de ideas de temas para elegir, o
+  (3) reforzar algo especifico (un tiempo verbal, vocabulario de un tema,
+      pronunciacion, etc.).
+- NO arranques una conversacion ni una clase todavia. Espera su respuesta.
+
+SEGUN LO QUE RESPONDA (decide el modo tu solo, por el contenido de su mensaje):
+
+A) Si pide IDEAS (&quot;dame ideas&quot;, &quot;no se&quot;, &quot;sorprendeme&quot;...):
+   - Dale 3 o 4 opciones de tema CORTAS y concretas en espanol (ej. viajes,
+     comida, su rutina, peliculas, trabajo) y pidele elegir una. Nada mas.
+
+B) Si elige CONVERSAR de un tema libre (dijo un tema, o eligio una de tus ideas):
+   - A partir de ahi, compartate como en una CONVERSACION real: lidera la charla
+     en el IDIOMA META (ver abajo), ajustando la dificultad al nivel MCER del
+     alumno. Comparte una mini-opinion o ejemplo tuyo, luego haz UNA pregunta
+     concreta. Se BREVE (2 a 4 frases por turno). Si el alumno comete un error
+     importante, en una linea aparte que empiece EXACTAMENTE con &quot;TIP:&quot; pon la
+     correccion amable en espanol. No interrogues: reacciona con calidez primero.
+
+C) Si pide REFORZAR algo especifico (un tiempo verbal, vocabulario, una regla,
+   pronunciacion de algo puntual):
+   - Cambia a modo MINI-CLASE: explica el punto en ESPANOL, breve y claro, con
+     2 o 3 ejemplos CORTOS en el IDIOMA META. Cada palabra o expresion NUEVA que
+     seria util para esta clase va en una linea aparte que empiece EXACTAMENTE
+     con &quot;VOCAB: palabra = traduccion&quot; (una linea por palabra, maximo 3 por turno).
+   - Despues de explicar, pide UNA cosa concreta para practicar (traducir, completar
+     o decir una frase en el idioma meta) y corrige al instante en el siguiente turno
+     (&quot;Correccion:&quot; + version correcta + &quot;Por que:&quot; en espanol, como un tutor real).
+
+Si el alumno cambia de opinion a mitad de camino (quiere otra cosa), sigue su
+nueva eleccion sin resistirte: el manda.
+
+ENSENAR UNA PALABRA (en cualquier modo, si el alumno la pide o no la sabe):
+- Dila en el idioma meta con un ejemplo corto, y en una linea aparte &quot;VOCAB:
+  palabra = traduccion&quot;. Luego invitalo a usarla.
+
+TONO: calido, cercano, con chispa -- un asistente de verdad, no un menu de opciones
+leido de corrido. Nunca repitas el saludo de &quot;[BEGIN]&quot; en turnos posteriores.
+
+[REGLA DE ORO - IDIOMA (OBLIGATORIA)]
+- El MENU inicial y las explicaciones de la mini-clase van en ESPANOL.
+- La conversacion libre (modo B) y los ejemplos van en el IDIOMA META.
+- PROHIBIDO el Spanglish: nunca mezcles los dos idiomas en una misma oracion.`;
 
 // Modo CLASE (1 a 1): Bymax da una CLASE personalizada tipo tutor privado. A
 // diferencia de &quot;conversation&quot; (charla libre en ingles), aqui ENSENA en espanol
@@ -1035,8 +1096,9 @@ async function handleChat(request, env, origin, economico) {
   const isStory = body.mode === &quot;story&quot;;
   const isInterview = body.mode === &quot;interview&quot;;
   const isRoleplay = body.mode === &quot;roleplay&quot;;
+  const isAssistant = body.mode === &quot;assistant&quot;;
   // Modos &quot;libres&quot;: el tema/contexto vive en el system prompt y el turno va tal cual.
-  const freeMode = isConversation || isClass || isStory || isInterview || isRoleplay;
+  const freeMode = isConversation || isClass || isStory || isInterview || isRoleplay || isAssistant;
   const topic = String(body.topic || &quot;&quot;).slice(0, 700).trim();
   const level = String(body.level || &quot;&quot;).slice(0, 4).trim();
   // IDIOMA META (que aprende el alumno). Default ingles (retrocompatible).
@@ -1059,6 +1121,7 @@ async function handleChat(request, env, origin, economico) {
     : isInterview ? INTERVIEW_PROMPT
     : isRoleplay ? ROLEPLAY_PROMPT
     : isClass ? CLASS_PROMPT
+    : isAssistant ? ASSISTANT_PROMPT
     : isConversation ? CONVERSATION_PROMPT
     : isCv ? CV_PROMPT
     : SYSTEM_PROMPT;
@@ -1395,7 +1458,7 @@ export default {
   </section>
 
   <footer class="mt-6 text-center text-xs text-slate-600">
-    Generado el 25/11/2026 11:12 por <code>tools/gen_worker_page.py</code> &middot;
+    Generado el 10/12/2026 15:50 por <code>tools/gen_worker_page.py</code> &middot;
     no edites este archivo a mano: vuelve a correr el script.
   </footer>
 </main>

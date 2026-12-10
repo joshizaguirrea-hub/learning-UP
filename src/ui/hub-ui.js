@@ -60,6 +60,93 @@ export function hubCard({ href, onClick, grad, icon, title, subtitle, badge, ext
     : el("button", { type: "button", class: cls + " text-left w-full", onclick: onClick, "aria-label": title }, ...inner);
 }
 
+/**
+ * Tarjeta de ACTIVIDAD grande y vistosa, formato panoramico, para hubs donde
+ * varias opciones viven en una FILA (ej. "Habla con el profe"). A diferencia
+ * de hubCard (pensada para pocas puertas cuadradas), esta usa todo el ancho
+ * disponible: foto real del profe de fondo (si hay) o un icono grande de
+ * marca de agua, degradado + sheen + scrim (mismo lenguaje visual que hubCard
+ * y course-cards.js -- DRY). Si no hay onClick/href (bloqueada), se pinta
+ * como tarjeta INERTE con candado: nunca un boton que no hace nada.
+ * @param {object} p
+ * @param {string} [p.href]
+ * @param {function} [p.onClick]
+ * @param {string} p.grad - gradiente Tailwind
+ * @param {string} p.icon - icono pequeno (insignia, esquina superior)
+ * @param {string} [p.watermark] - icono grande decorativo (default: p.icon)
+ * @param {string} [p.photoSrc] - retrato real de fondo (ej. assets/teachers/*)
+ * @param {string} p.title
+ * @param {string} p.subtitle
+ * @param {string} [p.badge] - insignia arriba a la derecha (ej. "NUEVO")
+ * @param {string} [p.cta] - texto del boton fantasma (default "Empezar")
+ * @param {boolean} [p.featured] - protagonista: mas ancha/alta, texto mas grande
+ * @param {boolean} [p.done] - ya completada: check verde en la esquina
+ * @param {string} [p.ariaLabel] - override del aria-label (default: title)
+ */
+export function activityCard({ href, onClick, grad, icon, watermark, photoSrc, title, subtitle, badge, cta = "Empezar", featured, done, ariaLabel } = {}) {
+  const locked = !href && !onClick;
+  const layers = [
+    el("div", { class: `absolute inset-0 bg-gradient-to-br ${grad}`, "aria-hidden": "true" }),
+    photoSrc
+      ? el("img", {
+          src: photoSrc, alt: "", loading: "lazy", decoding: "async",
+          class: "absolute inset-0 w-full h-full object-cover object-top" + (locked ? " grayscale" : ""),
+        })
+      : el("span", {
+          class: "absolute -right-4 -bottom-8 w-32 h-32 sm:w-48 sm:h-48 text-white/15 " +
+            "group-hover:text-white/25 group-hover:scale-110 transition duration-300 rotate-[-10deg]",
+          "aria-hidden": "true", html: watermark || icon,
+        }),
+    el("div", { class: "card-sheen absolute inset-0", "aria-hidden": "true" }),
+    el("div", { class: "absolute inset-x-0 bottom-0 h-3/4 bg-gradient-to-t from-black/80 via-black/35 to-transparent", "aria-hidden": "true" }),
+    badge
+      ? el("span", { class: "absolute top-3 right-3 flex items-center gap-1 bg-black/35 backdrop-blur px-2 py-1 rounded-full" },
+          el("span", { class: "w-3 h-3 text-amber-300", html: ICONS.star }),
+          el("span", { class: "text-[10px] font-black tracking-widest text-white" }, badge))
+      : null,
+    locked
+      ? el("span", { class: "absolute top-3 right-3 w-9 h-9 rounded-full bg-slate-950/70 backdrop-blur grid place-items-center text-slate-300", html: ICONS.lock })
+      : null,
+    done
+      ? el("span", { class: "absolute top-3 left-3 w-7 h-7 rounded-full bg-emerald-500/90 text-white grid place-items-center shadow", html: ICONS.check })
+      : null,
+    el("div", { class: "relative h-full p-4 sm:p-5 lg:p-6 flex flex-col justify-between" },
+      el("span", {
+        class: "w-10 h-10 sm:w-12 sm:h-12 grid place-items-center rounded-xl bg-white/20 backdrop-blur text-white shrink-0",
+        html: icon,
+      }),
+      el("div", {},
+        el("h3", {
+          class: (featured ? "text-xl sm:text-2xl lg:text-3xl" : "text-sm sm:text-base lg:text-lg") +
+            " font-black text-white leading-tight drop-shadow",
+        }, title),
+        el("p", {
+          class: (featured ? "text-sm sm:text-base" : "text-[11px] sm:text-xs lg:text-sm") + " text-white/85 mt-1 leading-snug",
+        }, subtitle),
+        !locked
+          ? el("div", {
+              class: "mt-3 inline-flex items-center gap-1 text-white font-bold text-xs sm:text-sm " +
+                "bg-white/15 backdrop-blur px-3 py-1.5 rounded-full group-hover:bg-white/25 transition",
+            }, cta, el("span", { class: "w-3.5 h-3.5 -rotate-90", html: ICONS.chevron }))
+          : null)),
+  ];
+
+  const shape = featured ? "aspect-[16/9] sm:aspect-[21/9]" : "aspect-[4/3] sm:aspect-[16/11]";
+  const cls =
+    "group relative overflow-hidden rounded-3xl shadow-xl " + shape + " " +
+    (locked
+      ? "cursor-not-allowed "
+      : "transition duration-300 ease-out hover:-translate-y-1.5 hover:shadow-2xl will-change-transform ") +
+    "focus:outline focus:outline-2 focus:outline-white/70";
+
+  if (locked) {
+    return el("div", { class: cls, "aria-label": ariaLabel || (title + ": " + subtitle), "aria-disabled": "true" }, ...layers);
+  }
+  return href
+    ? el("a", { href, class: cls, "aria-label": ariaLabel || title }, ...layers)
+    : el("button", { type: "button", class: cls + " text-left w-full", onclick: onClick, "aria-label": ariaLabel || title }, ...layers);
+}
+
 /** Cabecera de una subpantalla: icono + titulo + subtitulo. */
 export function screenHeader({ icon, grad, title, subtitle } = {}) {
   return el("div", { class: "flex items-center gap-3 mb-5" },

@@ -1,11 +1,14 @@
 /**
- * features/unit-content.js — Hub de la unidad: Bymax al CENTRO, skills en POPs.
+ * features/unit-content.js — Hub de la unidad: tarjetas GRANDES por competencia.
  *
- * Capa de feature (presentacion). Rediseno "vivo": la mascota de Bymax queda al
- * centro mirando al alumno, rodeada por las 6 competencias en POPs (grid 3x3).
- * Al tocar un POP, Bymax DA la clase de esa competencia con el contenido real de
- * la unidad (features/skill-class.js). Alrededor, POPs pequenos para el examen,
- * el cuento, la videollamada (llamada en vivo IA) y los bonos. Mas dinamico y personal.
+ * Capa de feature (presentacion). Rediseno estilo "catalogo de clases" (ver
+ * ui/hub-ui.js::activityCard, la misma pieza que usa features/speaking-screen.js
+ * -- DRY): una tarjeta PROTAGONISTA con el profe (toca para preguntar que
+ * falta) y, debajo, las 6 competencias como tarjetas grandes y vistosas en vez
+ * de POPs circulares orbitando -- aprovecha el ancho completo de la pantalla.
+ * Al tocar una tarjeta, el profe DA la clase de esa competencia con el
+ * contenido real de la unidad (features/skill-class.js). Debajo, lo necesario
+ * para pasar la unidad, el cuento, la videollamada y los bonos.
  */
 import { SKILL_META, skillLabel } from "../data/skill-meta.js";
 import { uiLabel } from "../data/ui-labels.js";
@@ -15,9 +18,9 @@ import { bonusDecksForLanguage, bonusDeckById } from "../data/bonus-decks.js";
 import { requiredBonusDeckIds, BONUS_DONE_PREFIX } from "../core/unit-requirements.js";
 import { ICONS } from "../ui/icons.js";
 import { robotName, teacherPortraitSrc } from "../ui/robot.js";
-import { bymaxMascot } from "../ui/bymax-mascot.js";
-import { portraitImg } from "../ui/avatars.js";
 import { el } from "../ui/dom.js";
+import { accentGrad } from "../ui/theme.js";
+import { activityCard } from "../ui/hub-ui.js";
 import { openStory } from "./story.js";
 import { openSkillClass, lessonForSkill } from "./skill-class.js";
 import { coachBubble } from "./unit-coach.js";
@@ -51,10 +54,8 @@ const BONUS_LINKS = [
   { id: "idioms", label: "Idioms (modismos)" },
 ];
 
-// Orden de las 6 competencias ORBITANDO a Bymax, en el sentido del reloj desde
-// arriba. Se posicionan con trigonometria sobre un circulo (ver orbit()).
+// Orden de las 6 competencias en el mosaico de tarjetas grandes.
 const ORBIT = ["grammar", "vocabulary", "reading", "listening", "speaking", "writing"];
-const ORBIT_RADIUS = 46; // radio en % del contenedor cuadrado
 
 /**
  * Idioma en el que se escribe la NAVEGACION de esta unidad.
@@ -68,7 +69,7 @@ function navLang(unit) {
 }
 
 /**
- * Bloque de contenido de la unidad: hub central con Bymax + POPs.
+ * Bloque de contenido de la unidad: tarjeta del profe + mosaico de competencias.
  * @param {object} unit - unidad del curso
  * @param {Object} progressMap - id de leccion -> { status }
  * @param {object} [user] - usuario actual
@@ -87,43 +88,38 @@ export function unitContent(unit, progressMap, user, bonusDone = new Set()) {
     reportShown = await maybeShowUnitReport(unit, user);
   };
 
-  // POP central: el profe mirando al alumno. En modo humano (default) llena el
-  // circulo con su RETRATO (Megan, rol course); en modo robot, la mascota Bymax.
-  // Al tocarlo, Megan dice QUE TE FALTA en una burbuja (ver unit-coach.js).
-  //
-  // Se crea aqui, antes del boton, porque el onclick lo necesita. La burbuja
-  // en si no se pinta hasta que el alumno toca: nada de abrumar al entrar.
-  // Megan guia desde la PROPIA pantalla (ver unit-coach.js). Se crea ANTES
-  // del boton porque su onclick la necesita; el callback usa `ring`, que se
-  // declara mas abajo, y eso es correcto porque solo se ejecuta cuando el
-  // alumno pulsa, con todo ya construido.
-  //
-  // El fallo se REPORTA en vez de morir en silencio: si el POP no aparece, un
-  // boton que no hace nada deja al alumno pensando que la app esta rota.
+  // coachBubble() necesita poder "clickear" la tarjeta de la competencia que
+  // le falta al alumno (ver mas abajo, onGoSkill) -- por eso se crea ANTES de
+  // `grid`: su callback solo se ejecuta cuando el alumno toca la burbuja, y
+  // para entonces `grid` ya existe (closure). El fallo se REPORTA en vez de
+  // morir en silencio: una tarjeta que no hace nada deja al alumno pensando
+  // que la app esta rota.
   const coach = coachBubble(unit, progressMap, user, (skillId) => {
-    const pop = ring && ring.querySelector('[data-skill="' + skillId + '"]');
-    if (pop) { pop.click(); return; }
-    console.warn("[unit-coach] no encuentro el POP de", skillId);
+    const card = grid && grid.querySelector('[data-skill="' + skillId + '"]');
+    if (card) { card.click(); return; }
+    console.warn("[unit-coach] no encuentro la tarjeta de", skillId);
   });
 
-  const faceSrc = teacherPortraitSrc("course");
-  const face = faceSrc
-    ? el("div", { class: "w-full h-full" }, portraitImg(faceSrc))
-    : el("div", { class: "translate-y-1" }, bymaxMascot("lg"));
-  const center = el("button", {
-    type: "button",
-    class: "grid place-items-center rounded-full overflow-hidden w-[150px] h-[150px] sm:w-[176px] sm:h-[176px] " +
-      "bg-[radial-gradient(circle_at_50%_42%,rgba(167,139,250,0.35),rgba(139,92,246,0.12)_62%,transparent_72%)] " +
-      "ring-2 ring-violet-400/40 hover:ring-violet-300/70 " +
-      "focus:outline focus:outline-2 focus:outline-white/80",
-    onclick: () => coach.mostrar(),
-    "aria-label": "Preguntar a " + name + " que me falta en esta unidad",
-  }, face);
+  // Tarjeta PROTAGONISTA: el profe mirando al alumno. En modo humano (default)
+  // muestra su RETRATO real de fondo (Megan, rol course, igual que Mathias en
+  // features/speaking-screen.js -- DRY); en modo robot, cae al icono grande de
+  // marca de agua (ver activityCard). Al tocarla, Megan dice QUE TE FALTA en
+  // una burbuja (ver unit-coach.js), nunca abre una clase sin que el alumno elija.
+  const hero = activityCard({
+    grad: accentGrad("brand"), icon: ICONS.chat, featured: true,
+    photoSrc: teacherPortraitSrc("course"),
+    badge: "NUEVO",
+    title: "Tu clase con " + name,
+    subtitle: "Toca para que " + name + " te diga que te falta, o elige una competencia abajo.",
+    cta: "Preguntar a " + name,
+    onClick: () => coach.mostrar(),
+  });
 
-  // Las 6 competencias ORBITANDO a Bymax en un circulo real (posicion absoluta
-  // calculada con seno/coseno). Contenedor cuadrado y responsivo.
-  const ring = orbit(center,
-    ORBIT.map((key) => skillPop(key, unit, progressMap, user, onSkillDone)));
+  // Las 6 competencias como MOSAICO de tarjetas grandes (ver ui/hub-ui.js::
+  // activityCard) en vez de POPs circulares orbitando -- aprovecha el ancho
+  // completo en vez de encerrarse en un circulo de 460px.
+  const grid = el("section", { class: "grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4" },
+    ...ORBIT.map((key) => skillCard(key, unit, progressMap, user, onSkillDone)));
 
   // Fila de POPs pequenos (tarjeta rectangular): cuento, videollamada, input
   // gramatical y -si el idioma tiene guia- pronunciacion/repaso. El examen y
@@ -185,13 +181,9 @@ export function unitContent(unit, progressMap, user, bonusDone = new Set()) {
   const requiredRow = requiredPopsRow(unit, progressMap, bonusDone, requiredDeckIds);
 
   return el("div", {},
-    el("div", { class: "flex items-center gap-2 mb-3" },
-      el("h2", { class: "font-bold text-lg" }, "Tu clase con " + name),
-      el("span", { class: "text-[10px] font-black tracking-widest bg-violet-500/20 text-violet-300 px-2 py-0.5 rounded-full" }, "NUEVO")),
-    el("p", { class: "text-sm text-slate-400 mb-4" },
-      "Toca a " + name + " para que te diga que te falta, o elige una competencia y te la explica al momento."),
-    ring,
+    hero,
     coach.caja,
+    grid,
     requiredRow,
     extras,
     boletinButton(unit, progressMap, user),
@@ -203,7 +195,7 @@ export function unitContent(unit, progressMap, user, bonusDone = new Set()) {
 /**
  * Lanza DIRECTO la actividad real de una competencia para una unidad dada.
  * UNICA fuente de verdad de "que pantalla corresponde a cada competencia"
- * -- antes esto vivia SOLO adentro de skillPop() (la rueda del hub); ahora
+ * -- antes esto vivia SOLO adentro de skillCard() (el mosaico del hub); ahora
  * tambien lo usa el coach del dia (features/daily-guide.js) para que su
  * boton "Empezar la clase" abra la actividad de una vez, en vez de mandar a
  * una pantalla generica que ni siquiera sabe en que unidad estabas (ver
@@ -296,35 +288,11 @@ function boletinButton(unit, progressMap, user) {
 }
 
 /**
- * Coloca los POPs de competencia en un CIRCULO real alrededor del centro.
- * Contenedor cuadrado y responsivo; cada POP se posiciona con seno/coseno.
- * @param {HTMLElement} center - POP central (Bymax)
- * @param {HTMLElement[]} pops - POPs de competencia (en orden horario desde arriba)
+ * Tarjeta GRANDE de una competencia (ver ui/hub-ui.js::activityCard). Al
+ * tocarla, el profe da la clase de esa skill con el contenido real de la
+ * unidad. Muestra un check verde si ya se completo su leccion.
  */
-function orbit(center, pops) {
-  const n = pops.length;
-  const placed = pops.map((pop, i) => {
-    // Arranca arriba (-90 grados) y avanza en sentido horario.
-    const ang = (-90 + (360 / n) * i) * (Math.PI / 180);
-    const x = 50 + ORBIT_RADIUS * Math.cos(ang);
-    const y = 50 + ORBIT_RADIUS * Math.sin(ang);
-    return el("div", {
-      class: "absolute -translate-x-1/2 -translate-y-1/2",
-      style: `left:${x.toFixed(2)}%;top:${y.toFixed(2)}%`,
-    }, pop);
-  });
-  const centerWrap = el("div", {
-    class: "absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2",
-  }, center);
-  return el("div", { class: "relative mx-auto w-full max-w-[460px] aspect-square my-2" },
-    centerWrap, ...placed);
-}
-
-/**
- * POP de una competencia. Al tocarlo, Bymax da la clase de esa skill con el
- * contenido real de la unidad. Muestra un check si ya se completo su leccion.
- */
-function skillPop(key, unit, progressMap, user, onSkillDone) {
+function skillCard(key, unit, progressMap, user, onSkillDone) {
   const meta = SKILL_META[key];
   // Nombre de la competencia. Sigue el MISMO interruptor que el resto de la
   // navegacion: o toda la pantalla esta en inmersion, o ninguna parte lo esta.
@@ -333,7 +301,6 @@ function skillPop(key, unit, progressMap, user, onSkillDone) {
   // Check: speaking usa id sintetico; el resto, el id de su leccion.
   const doneId = key === "speaking" ? "speaking-" + unit.id : lesson?.id;
   const done = doneId ? progressMap[doneId]?.status === "done" : false;
-  const check = el("span", { class: "absolute top-1 right-1 w-5 h-5 text-white bg-emerald-600/80 rounded-full p-0.5" + (done ? "" : " hidden"), html: ICONS.check });
 
   const onclick = () => openSkillActivity(unit, key, {
     userId: user?.id, lessonId: lesson?.id,
@@ -343,23 +310,19 @@ function skillPop(key, unit, progressMap, user, onSkillDone) {
     onComplete: () => onSkillDone?.(),
   });
 
-  return el("button", {
-    type: "button",
-    // data-skill: lo usa la burbuja de Megan (unit-coach.js) para llevarte
-    // directo a la competencia que te falta, reusando ESTE mismo onclick en
-    // vez de duplicar la logica de apertura de cada lab.
-    "data-skill": key,
-    class: `relative flex flex-col items-center justify-center gap-0.5 rounded-full ` +
-      `w-[84px] h-[84px] sm:w-[104px] sm:h-[104px] px-1 text-center ` +
-      `bg-gradient-to-br ${meta.gradient} shadow-lg text-white ` +
-      "hover:brightness-110 hover:scale-105 transition-transform " +
-      "focus:outline focus:outline-2 focus:outline-white/80",
-    onclick,
-    "aria-label": (key === "reading" ? "Reading Lab (comprensi\u00f3n) de " : key === "speaking" ? "Escucha y repite: " : key === "listening" ? "Listening Lab (escucha una historia): " : key === "writing" ? "Escritura: " : key === "vocabulary" ? "Vocab Lab: " : "Clase de ") + meta.subtitle + " con " + robotName(),
-  },
-    check,
-    el("span", { class: "w-6 h-6 sm:w-8 sm:h-8 rounded-lg bg-white/15 grid place-items-center", html: meta.icon }),
-    el("span", { class: "font-bold text-[10px] sm:text-xs leading-tight max-w-full break-words hyphens-auto" }, name));
+  const card = activityCard({
+    grad: meta.gradient, icon: meta.icon,
+    title: name, subtitle: meta.subtitle,
+    cta: done ? "Repasar" : "Empezar",
+    done,
+    onClick: onclick,
+    ariaLabel: (key === "reading" ? "Reading Lab (comprensi\u00f3n) de " : key === "speaking" ? "Escucha y repite: " : key === "listening" ? "Listening Lab (escucha una historia): " : key === "writing" ? "Escritura: " : key === "vocabulary" ? "Vocab Lab: " : "Clase de ") + meta.subtitle + " con " + robotName(),
+  });
+  // data-skill: lo usa la burbuja de Megan (unit-coach.js) para llevarte
+  // directo a la competencia que te falta, reusando ESTE mismo onclick en vez
+  // de duplicar la logica de apertura de cada lab.
+  card.dataset.skill = key;
+  return card;
 }
 
 // Etiqueta CORTA y icono de cada mazo requerido, para que quepan dentro de una
@@ -370,10 +333,10 @@ const REQUIRED_ICONS = { idioms: ICONS.chat, "past-time": ICONS.calendar };
 
 /**
  * Burbuja circular "flotante" de un requisito de la unidad (examen, verbos del
- * tema, idioms, expresiones). Mismo lenguaje visual EXACTO que las 6 POPs de
- * competencia que orbitan a Bymax (circulo + check superpuesto al dominarlo),
- * en vez de la tarjeta rectangular de antes: se siente parte de la MISMA
- * familia divertida, no un tramite aparte pegado abajo.
+ * tema, idioms, expresiones). Se queda en formato circulo + check (en vez de
+ * la tarjeta rectangular grande que ahora usan las 6 competencias, ver
+ * skillCard/activityCard): son accesos secundarios de "ultima milla", y el
+ * circulo flotante los distingue de un vistazo de las tarjetas principales.
  *
  * La clase .robot-float (ya existe en app.css para la mascota) + un delay
  * distinto por burbuja logra que floten cada una a su propio ritmo -- vivas,
