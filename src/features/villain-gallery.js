@@ -9,6 +9,7 @@
 import { el } from "../ui/dom.js";
 import { loadDefeated } from "../ui/notebook-store.js";
 import { villainFor } from "../core/villains.js";
+import { emptyState } from "../ui/empty-state.js";
 
 /** Tarjeta de un villano vencido: sello "VENCIDO", emoji, nombre, la correccion. */
 function villainCard(d) {
@@ -37,12 +38,10 @@ function fmtDate(ts) {
   }
 }
 
-function emptyState() {
-  return el("div", { class: "text-center py-8 text-sm text-slate-400" },
-    el("p", { class: "text-4xl mb-2", "aria-hidden": "true" }, "\uD83C\uDFC6"),
-    el("p", {}, "Todavia no has vencido ning\u00fan villano."),
-    el("p", { class: "mt-1 text-xs text-slate-500" },
-      "Practica tus errores con el bot\u00f3n de abajo: cada uno que domines se queda aqu\u00ed de trofeo."));
+function noVillainsYet() {
+  return emptyState("Todavia no has vencido ning\u00fan villano.",
+    "Practica tus errores con el bot\u00f3n de abajo: cada uno que domines se queda aqu\u00ed de trofeo.",
+    { illustrated: true });
 }
 
 /**
@@ -56,7 +55,7 @@ export function openVillainGallery(unit, user) {
 
   const grid = defeated.length
     ? el("div", { class: "grid grid-cols-2 sm:grid-cols-3 gap-3 mt-1" }, ...defeated.map(villainCard))
-    : emptyState();
+    : noVillainsYet();
 
   const card = el("div", {
     class: "robot-pop max-w-lg w-full bg-slate-900 border border-slate-700 rounded-2xl p-5 sm:p-6 shadow-2xl flex flex-col max-h-[90vh]",

@@ -9,6 +9,7 @@ const TEXT_SIZE_KEY = "linguapath.textsize";
 const CONTRAST_KEY = "linguapath.contrast";
 const AUTOPLAY_KEY = "linguapath.autoplay";
 const THEME_KEY = "linguapath.theme";
+const SFX_KEY = "linguapath.sfx";
 const IMMERSION_KEY = "linguapath.immersion";
 const GRAMMAR_SIDEBAR_W_KEY = "linguapath.grammarSidebarW";
 const GRAMMAR_SIDEBAR_H_KEY = "linguapath.grammarSidebarH";
@@ -70,6 +71,18 @@ export function applyTheme() {
   // Sincroniza el color de la barra del navegador/PWA.
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute("content", light ? "#eef2f7" : "#0a1120");
+}
+
+// --- Sonido (efectos cortos: acierto/error/logro) ---------------------------
+
+/** True si los efectos de sonido estan activos. Default: encendido. */
+export function getSfxOn() {
+  return localStorage.getItem(SFX_KEY) !== "off";
+}
+
+/** Activa/desactiva los efectos de sonido. */
+export function setSfxOn(on) {
+  localStorage.setItem(SFX_KEY, on ? "on" : "off");
 }
 
 // --- Tamano de texto (accesibilidad) ---------------------------------------

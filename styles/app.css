@@ -283,11 +283,33 @@ body.lesson-mode::after {
   .bymax-alive.is-talking .bymax-mouth,
   .bymax-tail,
   .celebrate-ring, .celebrate-card, .celebrate-overlay,
+  .skeleton,
   body.lesson-mode::before, body.lesson-mode::after { animation: none !important; }
   .card-sheen::after { display: none !important; }
   .group:hover { transform: none !important; }
   #app > * { animation: none !important; }
 }
+
+/* ---------------------------------------------------------------------------
+ * SKELETON: placeholders animados mientras carga la data (perfil, progreso).
+ * Antes esas pantallas se quedaban en BLANCO durante el await -> se sentia
+ * lento aunque no lo fuera. Un solo shimmer, reusado por ui/skeleton.js.
+ * ------------------------------------------------------------------------- */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: rgb(255 255 255 / 0.06);
+}
+html[data-theme="light"] .skeleton { background: rgb(15 23 42 / 0.06); }
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.12), transparent);
+  animation: skeletonShimmer 1.6s ease-in-out infinite;
+}
+@keyframes skeletonShimmer { 100% { transform: translateX(100%); } }
 
 /* Transicion de entrada de cada VISTA (hijo directo de #app). Da sensacion de
    app fluida al navegar. El modo leccion tiene su propia animacion (step-enter). */

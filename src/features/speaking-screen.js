@@ -22,8 +22,10 @@ import { openSpeakingAssistant } from "./speaking-assistant.js";
 import { openMyLifeLesson } from "./my-life-lesson.js";
 import { openSpeaking } from "./speaking.js";
 import { teacherName, teacherPortraitSrc } from "../ui/robot.js";
+import { skeletonHub } from "../ui/skeleton.js";
 
 export async function renderSpeaking(container, user) {
+  mount(container, skeletonHub(3));
   const [profile, progressMap] = await Promise.all([
     getStudentProfile(user.id), getCourseProgress(user.id),
   ]);

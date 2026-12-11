@@ -42,16 +42,42 @@ Version actual: **v0.386.0**  ·  Ultima actualizacion del roadmap: 2026-11-30
 - [x] **2 rondas de feedback visual aplicadas**: medallon circular (no foto de
       fondo completo) y tarjeta protagonista con altura FIJA (antes un
       aspect-ratio se comia media pantalla en monitores anchos).
-- [x] **`Shadowing` y `Fluidez 4/3/2` eliminados de "Habla con el profe"**
+- [x] **Shadowing y Fluidez 4/3/2 eliminados de "Habla con el profe"**
       (v0.387.0, pedido directo de Joshua con captura). YAGNI completo: se
       borraron `features/shadowing.js`, `core/shadowing.js`,
       `tests/shadowing.test.mjs`, `features/fluency-42.js`,
       `core/fluency-42.js` y `tests/fluency-42.test.mjs` -- no quedaban
       huerfanos, solo se abrian desde esas 2 tarjetas. Quedan 2 tarjetas en
       la fila secundaria: Pronunciacion y Lecciones de tu vida.
-- [ ] **Pushear los 3 commits locales** (`5b14a81`, `69a8e4a`, `3014ed6`) a
-      `origin/main` -- estan listos y validados pero aun no salieron del repo
-      local.
+- [x] **Pulido visual "mejor interfaz del mercado" -- Tanda 1** (v0.388.0).
+      Auditoria primero: celebraciones (`ui/celebrate.js`+`confetti.js`),
+      sonido (`ui/sound.js`) y transiciones de vista (`#app > * { animation:
+      viewEnter }` en app.css) YA estaban implementados de antes -- no se
+      reinvento nada, YAGNI. Lo que SI faltaba:
+      - **Toggle de Sonido en Ajustes** (`ui/prefs.js: getSfxOn/setSfxOn` +
+        fila nueva en Accesibilidad). Antes los dings de acierto/error/logro
+        sonaban siempre, sin forma de apagarlos.
+      - **Loading skeletons** (`ui/skeleton.js`, nuevo): silueta con shimmer
+        mientras cargan `getStudentProfile`/`getCourseProgress` -- antes la
+        pantalla se quedaba en BLANCO durante el await. Conectado en las 3
+        puertas principales: `student.js` (inicio), `course-screen.js`,
+        `speaking-screen.js`. FALTA conectarlo en el resto de pantallas
+        async (job-screen, map, teachers, calendar...).
+      - **Chip/badge unificado** (`ui/badge.js: chip()`, nuevo): un solo
+        catalogo de tonos reusado por `bonusPill` (unit-content.js). FALTA
+        migrar otros chips sueltos del resto del app a este mismo componente.
+      - **Empty states con Bymax** (`ui/empty-state.js`, nuevo, con variante
+        `illustrated: true`): reemplaza 4 copias duplicadas de `emptyState()`
+        en `feedback-dashboard.js`, `notebook.js`, `passport.js` y
+        `villain-gallery.js`. De paso se encontro y corrigio un EMOJI de
+        trofeo en `villain-gallery.js` que violaba la regla "sin emojis" del
+        proyecto (ver `ui/icons.js`).
+      PENDIENTE (Tanda 2, si Joshua quiere seguir): rollout de skeletons y
+      chips al resto de pantallas; revisar si quedan mas `emoji` sueltos como
+      icono (ver el icono de trofeo hardcodeado en el header de
+      `villain-gallery.js`, fuera de alcance de esta tanda).
+- [ ] **Pushear los commits locales** a `origin/main` -- estan listos y
+      validados pero aun no salieron del repo local.
 - [ ] **Redesplegar el Worker en Cloudflare** con el nuevo `ASSISTANT_PROMPT`
       de Mathias (pegar `worker/bymax-worker.js` actualizado, ver
       `worker/README.md` Paso 2) -- sin esto el saludo/pregunta abierta de

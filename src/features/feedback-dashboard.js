@@ -13,6 +13,7 @@
  */
 import { el } from "../ui/dom.js";
 import { scoreLabel } from "../core/speaking-score.js";
+import { emptyState } from "../ui/empty-state.js";
 import { openErrorPractice } from "./feedback-practice.js";
 
 const TONE = {
@@ -130,10 +131,6 @@ export function scorePill(area) {
     el("span", { class: "text-slate-300" }, area.label),
     el("span", { class: "font-extrabold text-slate-100" }, String(area.value)),
     el("span", { class: "text-xs text-slate-500" }, "/100"));
-}
-
-export function emptyState(msg) {
-  return el("p", { class: "mt-3 text-sm text-slate-400 rounded-xl border border-white/10 bg-white/5 p-4 text-center" }, msg);
 }
 
 /** ¿Es feedback de HABLA? (tiene gramatica + fluidez/pronunciacion). Close-reading no. */

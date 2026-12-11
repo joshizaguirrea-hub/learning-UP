@@ -17,6 +17,7 @@ import { languageName } from "../data/languages.js";
 import { TILES, topicEmoji } from "./course-cards.js";
 import { ICONS } from "../ui/icons.js";
 import { el, mount } from "../ui/dom.js";
+import { emptyState } from "../ui/empty-state.js";
 import { focusMainHeading } from "../ui/a11y.js";
 import { backHome, screenHeader } from "../ui/hub-ui.js";
 import { accentGrad } from "../ui/theme.js";
@@ -46,7 +47,7 @@ export async function renderPassport(container, user) {
     }),
     summaryCard(totalEarned, passport.length),
     ...levels.map((lv) => levelPage(lv, byLevel.get(lv))),
-    passport.length === 0 ? emptyState() : null));
+    passport.length === 0 ? passportEmpty() : null));
   focusMainHeading(container);
 }
 
@@ -115,7 +116,6 @@ function fmtShortDate(iso) {
   }
 }
 
-function emptyState() {
-  return el("div", { class: "text-center py-10 text-slate-400" },
-    el("p", {}, "Todavia no hay unidades para este idioma. \u00a1Vuelve pronto!"));
+function passportEmpty() {
+  return emptyState("Todavia no hay unidades para este idioma. \u00a1Vuelve pronto!", null, { illustrated: true });
 }

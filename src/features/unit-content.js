@@ -21,6 +21,7 @@ import { robotName, teacherPortraitSrc } from "../ui/robot.js";
 import { el } from "../ui/dom.js";
 import { accentGrad } from "../ui/theme.js";
 import { activityCard } from "../ui/hub-ui.js";
+import { chip } from "../ui/badge.js";
 import { openStory } from "./story.js";
 import { openSkillClass, lessonForSkill } from "./skill-class.js";
 import { coachBubble } from "./unit-coach.js";
@@ -431,13 +432,5 @@ function miniPop(label, sub, icon, gradient, onclick) {
 
 /** Pastilla de bono (verbos genericos = ambar, vocabulario = azul, verbos del tema = esmeralda). */
 function bonusPill(id, label, tone) {
-  const tones = {
-    amber: "bg-amber-500/15 text-amber-200 border-amber-500/30 hover:bg-amber-500/25 focus:outline-amber-400",
-    sky: "bg-sky-500/15 text-sky-200 border-sky-500/30 hover:bg-sky-500/25 focus:outline-sky-400",
-    emerald: "bg-emerald-500/15 text-emerald-200 border-emerald-500/30 hover:bg-emerald-500/25 focus:outline-emerald-400",
-  };
-  return el("a", {
-    href: `#/bonus/${id}`,
-    class: "text-sm px-4 py-2 rounded-full border focus:outline focus:outline-2 " + (tones[tone] || tones.amber),
-  }, label);
+  return chip({ label, tone, href: `#/bonus/${id}` });
 }

@@ -22,12 +22,14 @@ import { accentGrad } from "../ui/theme.js";
 import { focusMainHeading } from "../ui/a11y.js";
 import { go } from "../ui/router.js";
 import { hubCard } from "../ui/hub-ui.js";
+import { skeletonHub } from "../ui/skeleton.js";
 import { teacherName } from "../ui/robot.js";
 import { coachCard } from "./daily-guide.js";
 
 const PANEL = "bg-slate-900 border border-slate-800 rounded-2xl";
 
 export async function renderStudent(container, user) {
+  mount(container, skeletonHub(3));
   const profile = await getStudentProfile(user.id);
   const name = user.user_metadata?.full_name || "estudiante";
 

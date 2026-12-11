@@ -15,8 +15,10 @@ import { accentGrad } from "../ui/theme.js";
 import { focusMainHeading } from "../ui/a11y.js";
 import { backHome, screenHeader } from "../ui/hub-ui.js";
 import { courseCards } from "./course-cards.js";
+import { skeletonHub } from "../ui/skeleton.js";
 
 export async function renderCourse(container, user) {
+  mount(container, skeletonHub(4));
   const profile = await getStudentProfile(user.id);
   if (!profile || !profile.placement_done) {
     mount(container, el("div", { class: "max-w-2xl mx-auto bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center" },

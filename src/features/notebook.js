@@ -25,6 +25,7 @@ import { errorSkill } from "../core/notebook.js";
 import { unitPronouns, unitVocabulary } from "../core/unit-language.js";
 import { openErrorPractice } from "./feedback-practice.js";
 import { openVillainGallery } from "./villain-gallery.js";
+import { emptyState } from "../ui/empty-state.js";
 
 /** Pestanas del cuaderno (una por competencia + "Todos"). */
 const TABS = [
@@ -92,9 +93,8 @@ function villainGalleryButton(unit, user) {
 }
 
 /** Estado vacio de una pestana de competencia. */
-function emptyState(label) {
-  return el("div", { class: "mt-3 rounded-xl border border-white/10 bg-white/5 p-4 text-sm text-slate-300" },
-    "A\u00fan no hay errores de " + label + ". Toma una clase de esta competencia en la unidad y, " +
+function notebookEmpty(label) {
+  return emptyState("A\u00fan no hay errores de " + label + ". Toma una clase de esta competencia en la unidad y, " +
     "al terminar, la profe apunta aqu\u00ed lo que debes corregir para que lo practiques.");
 }
 
@@ -193,7 +193,7 @@ export function openNotebook(unit, user) {
       body.append(practiceButton("Practicar mis errores de " + tab.label, list, lang, unit, user));
       body.append(villainGalleryButton(unit, user));
     } else {
-      body.append(emptyState(tab.label));
+      body.append(notebookEmpty(tab.label));
     }
 
     // Extras exclusivos de cada competencia (contenido de estudio).

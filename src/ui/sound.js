@@ -3,8 +3,11 @@
  *
  * Capa de presentacion. Genera tonos sinteticos para feedback (acierto, error)
  * y una pequena fanfarria para los logros. Respeta el silencio si el navegador
- * bloquea el audio hasta la primera interaccion (todo va en try/catch).
+ * bloquea el audio hasta la primera interaccion (todo va en try/catch), y
+ * respeta el toggle "Sonido" de Ajustes (ui/prefs.js) -- un solo punto de
+ * salida (tone()) decide, asi ningun playXxx() se puede saltar la preferencia.
  */
+import { getSfxOn } from "./prefs.js";
 
 let ctx = null;
 
@@ -21,6 +24,7 @@ function audioCtx() {
 
 /** Reproduce un tono simple. freq en Hz, dur en segundos. */
 function tone(freq, start = 0, dur = 0.14, type = "sine", gain = 0.15) {
+  if (!getSfxOn()) return;
   const ac = audioCtx();
   if (!ac) return;
   try {

@@ -9,7 +9,7 @@ import { resetCourseProgress } from "../services/course.js";
 import { resetSrsCards } from "../services/srs.js";
 import { updateStudentProfile } from "../services/profiles.js";
 import { getAccent, setAccent, ACCENTS, getTextSize, setTextSize, TEXT_SIZES,
-  getHighContrast, setHighContrast, getAutoplay, setAutoplay,
+  getHighContrast, setHighContrast, getAutoplay, setAutoplay, getSfxOn, setSfxOn,
   getTheme, setTheme, THEMES, getImmersion, setImmersion } from "../ui/prefs.js";
 import { languageName } from "../data/languages.js";
 import { currentLangCode } from "../ui/nav.js";
@@ -110,7 +110,9 @@ export function renderSettings(container, user) {
     toggleRow("Alto contraste", "Aclara los textos y refuerza bordes para ver mejor.",
       getHighContrast(), (on) => { setHighContrast(on); announce(on ? "Alto contraste activado." : "Alto contraste desactivado."); renderSettings(container, user); }),
     toggleRow("Reproducir audio automatico", "Escucha la palabra en cuanto aparece (repaso y bonus).",
-      getAutoplay(), (on) => { setAutoplay(on); announce(on ? "Audio automatico activado." : "Audio automatico desactivado."); renderSettings(container, user); }));
+      getAutoplay(), (on) => { setAutoplay(on); announce(on ? "Audio automatico activado." : "Audio automatico desactivado."); renderSettings(container, user); }),
+    toggleRow("Sonido", "Dings de acierto/error y fanfarria de logros al completar algo.",
+      getSfxOn(), (on) => { setSfxOn(on); announce(on ? "Sonido activado." : "Sonido desactivado."); renderSettings(container, user); }));
 
   // Modo inmersion: la navegacion pasa al idioma meta. Apagado por defecto
   // (ver ui/prefs.js). Se nombra el idioma concreto para que el alumno sepa
