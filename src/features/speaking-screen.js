@@ -21,8 +21,6 @@ import { backHome, screenHeader, activityCard } from "../ui/hub-ui.js";
 import { openSpeakingAssistant } from "./speaking-assistant.js";
 import { openMyLifeLesson } from "./my-life-lesson.js";
 import { openSpeaking } from "./speaking.js";
-import { openShadowing } from "./shadowing.js";
-import { openFluency42 } from "./fluency-42.js";
 import { teacherName, teacherPortraitSrc } from "../ui/robot.js";
 
 export async function renderSpeaking(container, user) {
@@ -51,24 +49,12 @@ export async function renderSpeaking(container, user) {
       cta: "Empezar",
       onClick: () => openSpeakingAssistant({ level, targetLang: currentLangCode(), userId: user.id }),
     }),
-    el("section", { class: "grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4" },
+    el("section", { class: "grid grid-cols-1 sm:grid-cols-2 gap-4" },
       activityCard({
         grad: accentGrad("reward"), icon: ICONS.sound,
         title: "Pronunciacion", subtitle: pronUnit ? "Escucha y repite frases reales de tu unidad" : locked,
         cta: "Practicar",
         onClick: pronUnit ? () => openSpeaking(pronUnit) : undefined,
-      }),
-      activityCard({
-        grad: accentGrad("practice"), icon: ICONS.target,
-        title: "Shadowing", subtitle: pronUnit ? "Haz eco e imita el ritmo: sube tu Speaking Score" : locked,
-        cta: "Practicar",
-        onClick: pronUnit ? () => openShadowing(pronUnit, { userId: user.id }) : undefined,
-      }),
-      activityCard({
-        grad: accentGrad("share"), icon: ICONS.clock,
-        title: "Fluidez 4/3/2", subtitle: "Misma historia, menos tiempo cada vez: gana ritmo",
-        cta: "Empezar reto",
-        onClick: () => openFluency42({ level, userId: user.id }),
       }),
       activityCard({
         grad: accentGrad("brand"), icon: ICONS.bulb,

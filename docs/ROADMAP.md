@@ -42,6 +42,13 @@ Version actual: **v0.386.0**  ·  Ultima actualizacion del roadmap: 2026-11-30
 - [x] **2 rondas de feedback visual aplicadas**: medallon circular (no foto de
       fondo completo) y tarjeta protagonista con altura FIJA (antes un
       aspect-ratio se comia media pantalla en monitores anchos).
+- [x] **`Shadowing` y `Fluidez 4/3/2` eliminados de "Habla con el profe"**
+      (v0.387.0, pedido directo de Joshua con captura). YAGNI completo: se
+      borraron `features/shadowing.js`, `core/shadowing.js`,
+      `tests/shadowing.test.mjs`, `features/fluency-42.js`,
+      `core/fluency-42.js` y `tests/fluency-42.test.mjs` -- no quedaban
+      huerfanos, solo se abrian desde esas 2 tarjetas. Quedan 2 tarjetas en
+      la fila secundaria: Pronunciacion y Lecciones de tu vida.
 - [ ] **Pushear los 3 commits locales** (`5b14a81`, `69a8e4a`, `3014ed6`) a
       `origin/main` -- estan listos y validados pero aun no salieron del repo
       local.

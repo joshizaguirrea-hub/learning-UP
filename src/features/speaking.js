@@ -42,8 +42,7 @@ export function scoreDetail(target, heard) {
 /**
  * Vista de coach reutilizable: dada la frase objetivo y lo que se escucho,
  * devuelve el nodo de retroalimentacion (frase coloreada palabra por palabra +
- * chips de palabras a repasar que se oyen lento al tocarlas). La comparten la
- * pronunciacion y el shadowing (DRY: un solo coach visual).
+ * chips de palabras a repasar que se oyen lento al tocarlas).
  * @returns {{score:number, ok:boolean, node:Node}}
  */
 export function coachView(target, heard, tts = "en-US") {

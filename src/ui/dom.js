@@ -66,7 +66,7 @@ export function mount(container, node) {
  * le pasas `null`/`undefined` directo (p.ej. `cond ? el(...) : null`) NO lo
  * omite: lo convierte a texto literal "null"/"undefined" en la pantalla. Bug
  * real que ya paso (el alumno veia la palabra "null" suelta en varias
- * pantallas -- ver vocab-class.js, speaking.js, shadowing.js, reading-aloud.js).
+ * pantallas -- ver vocab-class.js, speaking.js, reading-aloud.js).
  * `el(...)` ya filtra null en SUS hijos; este helper hace lo mismo para
  * llamadas directas a replaceChildren() con argumentos sueltos.
  * @example replaceKids(stage, titulo, cuerpo, condicion ? aviso : null, pie)
