@@ -24,6 +24,45 @@ Version actual: **v0.386.0**  ·  Ultima actualizacion del roadmap: 2026-11-30
       paso, el fix de v0.353.0 (highlightFirstMatch, estructura/regla) sigue
       sin notarse porque la IA sigue recibiendo las instrucciones viejas.
 
+### P0 — Rediseno de tarjetas estilo OpenEnglish (EN CURSO)
+- [x] **`activityCard` nuevo** (`ui/hub-ui.js`): tarjeta panoramica grande con
+      medallon circular del profe (retrato real, no fondo completo), check
+      verde si completada, candado si bloqueada (antes un boton con
+      `onclick: undefined` quedaba "vivo" sin hacer nada).
+- [x] **`speaking-screen.js`** ("Habla con el profe") y **`unit-content.js`**
+      ("Tu clase con el profe") migrados a `activityCard`; el hub circular
+      "Bymax orbitando" de `unit-content.js` paso a mosaico de 6 tarjetas.
+- [x] **Mathias modo "assistant"** (`worker/bymax-worker.js` +
+      `features/speaking-assistant.js`): saluda segun la hora y PREGUNTA que
+      quiere hacer el alumno en vez de chips de tema fijo. `voice-call.js`
+      perdio el selector de tema que ya nadie llamaba (YAGNI).
+- [x] **Ajustes de ancho**: `course-screen.js`/`course-cards.js`/`unit.js` ya
+      no encierran su contenido en `max-w-4xl/5xl` interno, heredan el
+      `max-w-[90rem]` del shell.
+- [x] **2 rondas de feedback visual aplicadas**: medallon circular (no foto de
+      fondo completo) y tarjeta protagonista con altura FIJA (antes un
+      aspect-ratio se comia media pantalla en monitores anchos).
+- [ ] **Pushear los 3 commits locales** (`5b14a81`, `69a8e4a`, `3014ed6`) a
+      `origin/main` -- estan listos y validados pero aun no salieron del repo
+      local.
+- [ ] **Redesplegar el Worker en Cloudflare** con el nuevo `ASSISTANT_PROMPT`
+      de Mathias (pegar `worker/bymax-worker.js` actualizado, ver
+      `worker/README.md` Paso 2) -- sin esto el saludo/pregunta abierta de
+      Mathias no se nota en produccion aunque el sitio estatico ya este al dia.
+- [ ] **`job-screen.js` ("Prepara tu entrevista")** se quedo en `hubCard`
+      cuadrada dentro de un `max-w-3xl` -- mismo problema de espacio vacio en
+      monitor ancho que ya se arreglo en curso/speaking. Candidato natural
+      para el siguiente salto a `activityCard` (Coach de Habla + CV Coach).
+- [ ] **`floatingPop` ("Para pasar esta unidad": examen + mazos requeridos)**
+      sigue en formato burbuja circular, a proposito (accesos secundarios de
+      "ultima milla", se distinguen a proposito de las tarjetas principales).
+      DECISION PENDIENTE de Joshua: dejarlo como esta, o unificarlo tambien a
+      `activityCard` chico para que todo el hub hable el mismo idioma visual.
+- [ ] **QA visual real** en `preview/speaking-screen-preview.html` y
+      `preview/unit-content-preview.html` (ya existen) + confirmacion de
+      Joshua sobre el resultado en vivo (login real) antes de dar por cerrada
+      esta fase.
+
 ### P1 — Pulir lo que ya existe (rapido, alto impacto)
 - [x] **Reto de verbos: ya no se reinicia + "ya dominado" en verde** (v0.352.0).
       Bug real reportado: `buildVerbChallenge` guardaba `idx`/`solvedCount`
