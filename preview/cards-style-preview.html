@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Preview - Tarjetas estilo Fit Match (borde + sombra solida)</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { background:#0b1120; }
+  /* Mismo truco de brillo que usan hubCard/activityCard/course-cards -- sin
+     esto el "sheen" al pasar el mouse no se ve (vive en styles/app.css,
+     que esta pantalla no carga a proposito: es un preview liviano). */
+  .card-sheen { pointer-events: none; overflow: hidden; }
+  .card-sheen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,0.28) 48%, transparent 66%);
+    transform: translateX(-130%);
+    transition: transform .8s ease;
+  }
+  .group:hover .card-sheen::after { transform: translateX(130%); }
+</style>
+</head>
+<body class="text-slate-100 min-h-screen">
+
+<!--
+  PREVIEW REAL (no un mockup estatico duplicado): importa las funciones TAL
+  CUAL viven en src/, con datos de mentira. Si se ve bien aqui, se ve igual
+  en la app -- no hay copia de HTML que se pueda desincronizar del codigo.
+
+  Como abrir: con el servidor local corriendo (python -m http.server 5500
+  desde la raiz del repo), entrar a http://127.0.0.1:5500/preview/cards-style-preview.html
+-->
+<main class="max-w-[90rem] w-full mx-auto px-4 sm:px-6 py-8 space-y-8">
+  <h1 class="text-2xl font-black">Preview — tarjetas estilo Fit Match (borde grueso + sombra solida)</h1>
+
+  <section>
+    <h2 class="text-sm font-bold uppercase tracking-wide text-slate-400 mb-3">hubCard (puertas del inicio)</h2>
+    <div id="hub-cards" class="grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-xl"></div>
+  </section>
+
+  <section>
+    <h2 class="text-sm font-bold uppercase tracking-wide text-slate-400 mb-3">activityCard (featured + secundaria + bloqueada)</h2>
+    <div id="activity-cards" class="grid grid-cols-1 sm:grid-cols-3 gap-4"></div>
+  </section>
+
+  <section>
+    <h2 class="text-sm font-bold uppercase tracking-wide text-slate-400 mb-3">Tarjetas de unidad (course-cards.js)</h2>
+    <div id="course-cards"></div>
+  </section>
+
+  <section>
+    <h2 class="text-sm font-bold uppercase tracking-wide text-slate-400 mb-3">activityBanner (competencias de la clase -- una por fila, ancho completo)</h2>
+    <div id="banner-cards" class="space-y-3 sm:space-y-4"></div>
+  </section>
+</main>
+
+<script type="module">
+  import { hubCard, activityCard, activityBanner } from "../src/ui/hub-ui.js";
+  import { courseCards } from "../src/features/course-cards.js";
+  import { mount } from "../src/ui/dom.js";
+
+  mount(document.getElementById("hub-cards"),
+    hubCard({ href: "#", grad: "from-indigo-500 via-blue-600 to-blue-800", icon: "", title: "Curso", subtitle: "Tu camino de unidades" }));
+  document.getElementById("hub-cards").append(
+    hubCard({ href: "#", grad: "from-emerald-500 via-teal-600 to-teal-800", icon: "", title: "Habla", subtitle: "Practica con Mathias" }),
+    hubCard({ href: "#", grad: "from-fuchsia-500 via-purple-600 to-purple-800", icon: "", title: "Entrevista", subtitle: "Prepara tu CV" }),
+    hubCard({ href: "#", grad: "from-amber-400 via-orange-600 to-orange-800", icon: "", title: "Bonus", subtitle: "Mazos extra", badge: "TOP" }));
+
+  const actWrap = document.getElementById("activity-cards");
+  actWrap.append(
+    activityCard({ href: "#", grad: "from-emerald-500 via-teal-600 to-teal-800", icon: "", title: "Habla con Mathias", subtitle: "Tu asistente de conversacion", featured: true, cta: "Empezar" }),
+    activityCard({ href: "#", grad: "from-sky-500 via-indigo-600 to-indigo-800", icon: "", title: "Pronunciacion", subtitle: "Practica sonidos dificiles" }),
+    activityCard({ grad: "from-slate-600 to-slate-800", icon: "", title: "Nivel avanzado", subtitle: "Completa el nivel anterior" }));
+
+  mount(document.getElementById("course-cards"),
+    courseCards(
+      [
+        { id: "u1", title: "Work & Career", level: "B1", lessons: [{ id: "l1" }, { id: "l2" }, { id: "l3" }] },
+        { id: "u2", title: "Travel Plans", level: "B1", lessons: [{ id: "l4" }, { id: "l5" }] },
+        { id: "u3", title: "Decisions", level: "B1", lessons: [{ id: "l6" }, { id: "l7" }] },
+      ],
+      { l1: { status: "done" }, l2: { status: "done" }, l3: { status: "pending" }, l4: { status: "pending" } },
+    ));
+
+  const bannerWrap = document.getElementById("banner-cards");
+  bannerWrap.append(
+    activityBanner({ href: "#", grad: "from-blue-600 to-indigo-800", icon: "", title: "Grammar", subtitle: "Gramatica y estructuras", cta: "Empezar" }),
+    activityBanner({ href: "#", grad: "from-pink-500 to-rose-700", icon: "", title: "Vocabulary", subtitle: "Palabras y expresiones", done: true }),
+    activityBanner({ href: "#", grad: "from-emerald-500 to-green-800", icon: "", title: "Reading", subtitle: "Comprension de lectura", cta: "Empezar" }),
+    activityBanner({ grad: "from-slate-600 to-slate-800", icon: "", title: "Writing", subtitle: "Completa Reading primero", locked: true }));
+</script>
+</body>
+</html>

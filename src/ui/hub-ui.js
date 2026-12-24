@@ -15,6 +15,32 @@ const ARROW_LEFT =
   'stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><path d="M15 18l-6-6 6-6"/></svg>';
 
 /**
+ * Marco visual "sticker" de las tarjetas (pedido de Joshua: mismo estilo que
+ * Fit Match -- borde grueso + sombra SOLIDA sin difuminado, en vez del glow
+ * suave de antes). Se mantiene la paleta OSCURA del app -- no es blanco sobre
+ * negro como en Fit Match, es el MISMO truco (contorno fuerte + bloque de
+ * sombra detras) pero con tinta casi negra (slate-950) para que funcione
+ * sobre cualquier gradiente de color de la tarjeta.
+ *
+ * Exportado para que course-cards.js (las tarjetas de unidad) use EXACTAMENTE
+ * el mismo marco -- una sola fuente de verdad, no 3 copias del mismo string.
+ * @param {object} [opts]
+ * @param {boolean} [opts.hover] - si agrega el "levante" + sombra mas grande al pasar el mouse.
+ */
+export const CARD_INK = "#020617"; // slate-950, tinta casi negra del borde/sombra
+export function cardFrame({ hover = true } = {}) {
+  return (
+    `border-[3px] border-[${CARD_INK}] shadow-[5px_5px_0_${CARD_INK}] ` +
+    (hover ? `transition duration-300 ease-out hover:-translate-y-1.5 hover:shadow-[8px_8px_0_${CARD_INK}] ` : "")
+  );
+}
+/** Marco "apagado" para tarjetas BLOQUEADAS/inertes: borde mas fino, sin
+ * sombra solida (no invita a la accion, es inerte a proposito). */
+export function cardFrameLocked() {
+  return "border-2 border-slate-700/70 shadow-inner";
+}
+
+/**
  * Tarjeta GRANDE de seccion para el inicio (Curso / Habla / Entrevista).
  * @param {object} p
  * @param {string} [p.href] - destino (#/...)
@@ -52,9 +78,9 @@ export function hubCard({ href, onClick, grad, icon, title, subtitle, badge, ext
     ? "aspect-[16/10] sm:aspect-[16/9]"
     : "aspect-[3/5] sm:aspect-square";
   const cls =
-    "group relative overflow-hidden rounded-2xl sm:rounded-3xl shadow-xl " + shape + " " +
-    "transition duration-300 ease-out hover:-translate-y-1.5 hover:shadow-2xl will-change-transform " +
-    "focus:outline focus:outline-2 focus:outline-white/70";
+    "group relative overflow-hidden rounded-2xl sm:rounded-3xl " + shape + " " +
+    cardFrame() +
+    "will-change-transform focus:outline focus:outline-2 focus:outline-white/70";
 
   return href
     ? el("a", { href, class: cls, "aria-label": title }, ...inner)
@@ -153,10 +179,8 @@ export function activityCard({ href, onClick, grad, icon, watermark, avatarSrc, 
   // ocupaba casi toda la pantalla). Las secundarias siguen con aspect-ratio.
   const shape = featured ? "h-44 sm:h-40 lg:h-44" : "aspect-[4/3] sm:aspect-[16/11]";
   const cls =
-    "group relative overflow-hidden rounded-3xl shadow-xl " + shape + " " +
-    (locked
-      ? "cursor-not-allowed "
-      : "transition duration-300 ease-out hover:-translate-y-1.5 hover:shadow-2xl will-change-transform ") +
+    "group relative overflow-hidden rounded-3xl " + shape + " " +
+    (locked ? cardFrameLocked() + " cursor-not-allowed " : cardFrame()) +
     "focus:outline focus:outline-2 focus:outline-white/70";
 
   if (locked) {
@@ -165,6 +189,65 @@ export function activityCard({ href, onClick, grad, icon, watermark, avatarSrc, 
   return href
     ? el("a", { href, class: cls, "aria-label": ariaLabel || title }, ...layers)
     : el("button", { type: "button", class: cls + " text-left w-full", onclick: onClick, "aria-label": ariaLabel || title }, ...layers);
+}
+
+/**
+ * Tarjeta BANNER: una fila ANCHA de lado a lado (ocupa el 100% del ancho
+ * disponible), para listas donde cada opcion merece su propia fila en vez de
+ * compartirla con otras 2-3 en una cuadricula (pedido de Joshua, estilo Fit
+ * Match: "Que quieres entrenar hoy" -- GIM/CrossFit, una debajo de otra).
+ * Mismo lenguaje visual que activityCard (gradiente + gloss + sheen + marco
+ * sticker), pero en formato horizontal bajo: icono a la izquierda, titulo +
+ * subtitulo al centro, accion (o candado/check) a la derecha.
+ * @param {object} p
+ * @param {string} [p.href]
+ * @param {function} [p.onClick]
+ * @param {string} p.grad - gradiente Tailwind
+ * @param {string} p.icon - icono (insignia a la izquierda)
+ * @param {string} p.title
+ * @param {string} p.subtitle
+ * @param {string} [p.cta] - texto de la pastilla de accion (default "Empezar")
+ * @param {boolean} [p.done] - ya completada: check verde en vez de la pastilla
+ * @param {boolean} [p.locked] - inerte: candado, sin onClick/href
+ * @param {string} [p.ariaLabel]
+ */
+export function activityBanner({ href, onClick, grad, icon, title, subtitle, cta = "Empezar", done, locked, ariaLabel } = {}) {
+  const isLocked = locked || (!href && !onClick);
+  const layers = [
+    el("div", { class: `absolute inset-0 bg-gradient-to-r ${grad}`, "aria-hidden": "true" }),
+    el("div", { class: "absolute -top-1/2 -left-10 w-1/2 h-[200%] bg-white/20 blur-2xl opacity-60", "aria-hidden": "true" }),
+    el("div", { class: "card-sheen absolute inset-0", "aria-hidden": "true" }),
+    el("div", {
+      class: "relative h-full px-4 sm:px-6 flex items-center gap-3 sm:gap-4" + (isLocked ? " opacity-70" : ""),
+    },
+      el("span", {
+        class: "w-11 h-11 sm:w-14 sm:h-14 grid place-items-center rounded-xl sm:rounded-2xl bg-white/20 backdrop-blur text-white shrink-0",
+        html: icon,
+      }),
+      el("div", { class: "min-w-0 flex-1" },
+        el("h3", { class: "text-white font-black text-sm sm:text-lg leading-tight drop-shadow truncate" }, title),
+        el("p", { class: "text-white/85 text-[11px] sm:text-sm mt-0.5 leading-snug truncate" }, subtitle)),
+      done
+        ? el("span", { class: "shrink-0 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-emerald-500/90 text-white grid place-items-center shadow", html: ICONS.check })
+        : isLocked
+          ? el("span", { class: "shrink-0 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-slate-950/60 grid place-items-center text-slate-300", html: ICONS.lock })
+          : el("span", {
+              class: "shrink-0 inline-flex items-center gap-1 text-white font-bold text-[11px] sm:text-sm " +
+                "bg-white/15 backdrop-blur px-3 py-1.5 sm:py-2 rounded-full group-hover:bg-white/25 transition",
+            }, cta, el("span", { class: "w-3 h-3 sm:w-3.5 sm:h-3.5 -rotate-90", html: ICONS.chevron }))),
+  ];
+
+  const cls =
+    "group relative w-full overflow-hidden rounded-2xl sm:rounded-3xl h-20 sm:h-24 " +
+    (isLocked ? cardFrameLocked() + " cursor-not-allowed " : cardFrame()) +
+    "focus:outline focus:outline-2 focus:outline-white/70";
+
+  if (isLocked) {
+    return el("div", { class: cls, "aria-label": ariaLabel || (title + ": " + subtitle), "aria-disabled": "true" }, ...layers);
+  }
+  return href
+    ? el("a", { href, class: cls, "aria-label": ariaLabel || title }, ...layers)
+    : el("button", { type: "button", class: cls + " text-left", onclick: onClick, "aria-label": ariaLabel || title }, ...layers);
 }
 
 /** Cabecera de una subpantalla: icono + titulo + subtitulo. */

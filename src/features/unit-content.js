@@ -1,11 +1,14 @@
 /**
- * features/unit-content.js — Hub de la unidad: tarjetas GRANDES por competencia.
+ * features/unit-content.js — Hub de la unidad: tarjetas BANNER por competencia.
  *
  * Capa de feature (presentacion). Rediseno estilo "catalogo de clases" (ver
  * ui/hub-ui.js::activityCard, la misma pieza que usa features/speaking-screen.js
  * -- DRY): una tarjeta PROTAGONISTA con el profe (toca para preguntar que
- * falta) y, debajo, las 6 competencias como tarjetas grandes y vistosas en vez
- * de POPs circulares orbitando -- aprovecha el ancho completo de la pantalla.
+ * falta) y, debajo, las 6 competencias como tarjetas BANNER a todo lo ancho,
+ * una por fila (ver ui/hub-ui.js::activityBanner, pedido textual de Joshua:
+ * estilo Fit Match, "Que quieres entrenar hoy" -- GIM/CrossFit una debajo de
+ * otra), en vez de POPs circulares orbitando O una cuadricula de 2-3 por fila
+ * -- aprovecha el 100% del ancho de la pantalla en cada fila.
  * Al tocar una tarjeta, el profe DA la clase de esa competencia con el
  * contenido real de la unidad (features/skill-class.js). Debajo, lo necesario
  * para pasar la unidad, el cuento, la videollamada y los bonos.
@@ -20,7 +23,7 @@ import { ICONS } from "../ui/icons.js";
 import { robotName, teacherPortraitSrc } from "../ui/robot.js";
 import { el } from "../ui/dom.js";
 import { accentGrad } from "../ui/theme.js";
-import { activityCard } from "../ui/hub-ui.js";
+import { activityCard, activityBanner } from "../ui/hub-ui.js";
 import { chip } from "../ui/badge.js";
 import { openStory } from "./story.js";
 import { openSkillClass, lessonForSkill } from "./skill-class.js";
@@ -55,7 +58,7 @@ const BONUS_LINKS = [
   { id: "idioms", label: "Idioms (modismos)" },
 ];
 
-// Orden de las 6 competencias en el mosaico de tarjetas grandes.
+// Orden de las 6 competencias en la lista de tarjetas banner.
 const ORBIT = ["grammar", "vocabulary", "reading", "listening", "speaking", "writing"];
 
 /**
@@ -91,12 +94,12 @@ export function unitContent(unit, progressMap, user, bonusDone = new Set()) {
 
   // coachBubble() necesita poder "clickear" la tarjeta de la competencia que
   // le falta al alumno (ver mas abajo, onGoSkill) -- por eso se crea ANTES de
-  // `grid`: su callback solo se ejecuta cuando el alumno toca la burbuja, y
-  // para entonces `grid` ya existe (closure). El fallo se REPORTA en vez de
+  // `list`: su callback solo se ejecuta cuando el alumno toca la burbuja, y
+  // para entonces `list` ya existe (closure). El fallo se REPORTA en vez de
   // morir en silencio: una tarjeta que no hace nada deja al alumno pensando
   // que la app esta rota.
   const coach = coachBubble(unit, progressMap, user, (skillId) => {
-    const card = grid && grid.querySelector('[data-skill="' + skillId + '"]');
+    const card = list && list.querySelector('[data-skill="' + skillId + '"]');
     if (card) { card.click(); return; }
     console.warn("[unit-coach] no encuentro la tarjeta de", skillId);
   });
@@ -116,10 +119,11 @@ export function unitContent(unit, progressMap, user, bonusDone = new Set()) {
     onClick: () => coach.mostrar(),
   });
 
-  // Las 6 competencias como MOSAICO de tarjetas grandes (ver ui/hub-ui.js::
-  // activityCard) en vez de POPs circulares orbitando -- aprovecha el ancho
-  // completo en vez de encerrarse en un circulo de 460px.
-  const grid = el("section", { class: "grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4" },
+  // Las 6 competencias como LISTA de tarjetas BANNER a todo lo ancho (ver
+  // ui/hub-ui.js::activityBanner) -- una por fila, pedido textual de Joshua
+  // (estilo Fit Match: cada opcion ocupa el 100% del ancho, nunca comparte
+  // fila con otras 2-3 en una cuadricula apretada).
+  const list = el("section", { class: "space-y-3 sm:space-y-4" },
     ...ORBIT.map((key) => skillCard(key, unit, progressMap, user, onSkillDone)));
 
   // Fila de POPs pequenos (tarjeta rectangular): cuento, videollamada, input
@@ -184,7 +188,7 @@ export function unitContent(unit, progressMap, user, bonusDone = new Set()) {
   return el("div", {},
     hero,
     coach.caja,
-    grid,
+    list,
     requiredRow,
     extras,
     boletinButton(unit, progressMap, user),
@@ -289,9 +293,9 @@ function boletinButton(unit, progressMap, user) {
 }
 
 /**
- * Tarjeta GRANDE de una competencia (ver ui/hub-ui.js::activityCard). Al
- * tocarla, el profe da la clase de esa skill con el contenido real de la
- * unidad. Muestra un check verde si ya se completo su leccion.
+ * Tarjeta BANNER de una competencia (ver ui/hub-ui.js::activityBanner), a todo
+ * lo ancho -- una por fila. Al tocarla, el profe da la clase de esa skill con
+ * el contenido real de la unidad. Muestra un check verde si ya se completo.
  */
 function skillCard(key, unit, progressMap, user, onSkillDone) {
   const meta = SKILL_META[key];
@@ -311,7 +315,7 @@ function skillCard(key, unit, progressMap, user, onSkillDone) {
     onComplete: () => onSkillDone?.(),
   });
 
-  const card = activityCard({
+  const card = activityBanner({
     grad: meta.gradient, icon: meta.icon,
     title: name, subtitle: meta.subtitle,
     cta: done ? "Repasar" : "Empezar",

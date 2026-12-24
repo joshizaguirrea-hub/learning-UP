@@ -10,6 +10,7 @@
 import { ICONS } from "../ui/icons.js";
 import { el } from "../ui/dom.js";
 import { unlockedUnitIds } from "../core/progression.js";
+import { cardFrame, cardFrameLocked } from "../ui/hub-ui.js";
 
 const PANEL = "bg-slate-900 border border-slate-800 rounded-2xl";
 
@@ -86,7 +87,7 @@ export function courseCards(units, progressMap, bonusDone = new Set()) {
 /** Tarjeta BLOQUEADA: mismo tama\u00f1o, en gris, con candado y sin enlace. */
 function lockedTile(unit, i) {
   return el("div", {
-    class: "relative aspect-[4/3] rounded-2xl overflow-hidden shadow-inner bg-slate-800/60 border border-slate-700/60 cursor-not-allowed",
+    class: "relative aspect-[4/3] rounded-2xl overflow-hidden bg-slate-800/60 cursor-not-allowed " + cardFrameLocked(),
     "aria-label": `${unit.title}, bloqueada. Completa la unidad anterior para desbloquearla.`,
     "aria-disabled": "true",
     title: "Completa la unidad anterior para desbloquear",
@@ -111,8 +112,7 @@ function unitTile(unit, progressMap, i) {
 
   return el("a", {
     href: `#/unidad/${unit.id}`,
-    class: "group relative aspect-[4/3] rounded-2xl overflow-hidden shadow-lg " +
-      "transition duration-300 ease-out hover:-translate-y-1.5 hover:shadow-2xl " +
+    class: "group relative aspect-[4/3] rounded-2xl overflow-hidden " + cardFrame() +
       "focus:outline focus:outline-2 focus:outline-white/70 will-change-transform",
     "aria-label": `${unit.title}, nivel ${unit.level}, ${done} de ${total} lecciones`,
   },
