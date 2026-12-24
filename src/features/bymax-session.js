@@ -30,6 +30,7 @@ import { difficultyPrompt, clampLevel, levelLabel, DEFAULT_LEVEL, makeSkillKey, 
 import { sessionTheme } from "../ui/session-theme.js";
 import { getGrammarSidebarWidth, setGrammarSidebarWidth, GRAMMAR_SIDEBAR_LIMITS, getGrammarSidebarHeight, setGrammarSidebarHeight, GRAMMAR_SIDEBAR_H_LIMITS } from "../ui/prefs.js";
 import { attachResizableSplit, trackVisualViewport } from "../ui/resizable-split.js";
+import { buildWritingCanvas } from "./writing-canvas.js";
 
 /** Tope de `topic` que acepta el Worker (lo corta a 700). */
 const TOPIC_MAX = 700;
@@ -269,6 +270,9 @@ export function openBymaxSession(cfg) {
   }
 
   const log = el("div", { class: "flex flex-col gap-2.5 px-1 py-2" });
+  // Forma del lienzo (solo pantalla completa sin sidebar): campos, pistas, orden
+  // de secciones y tamano de la caja. Ver features/writing-canvas.js.
+  const canvas = richCanvas ? buildWritingCanvas(cfg.layout) : null;
 
   // richCanvas: TEXTAREA de verdad (una carta o un ensayo no entra en una
   // linea), Enter manda y Shift+Enter hace salto de linea (ver keydown mas
@@ -279,7 +283,7 @@ export function openBymaxSession(cfg) {
     placeholder,
     disabled: bymaxAiEnabled ? undefined : "true",
     class: "flex-1 rounded-xl bg-slate-800 border border-slate-700 text-slate-100 " +
-      (richCanvas ? "resize-y" : "") + " " +
+      (canvas ? "resize-y " + canvas.inputClass : "") + " " +
       (fullscreen ? "px-5 py-3.5 text-base" : "px-4 py-3") +
       " focus:outline focus:outline-2 focus:outline-emerald-500 disabled:opacity-50",
   });
@@ -303,7 +307,7 @@ export function openBymaxSession(cfg) {
   // buscar que es lo que tiene que escribir AHORA. El historial completo sigue
   // abajo, sin recortar nada -- esto es un RESALTADO, no un reemplazo.
   const taskSlot = richCanvas ? el("div", {
-    class: "rounded-2xl border-2 border-emerald-500/30 bg-emerald-500/5 p-4 sm:p-5 mb-3 shrink-0",
+    class: "rounded-2xl border-2 p-4 sm:p-5 mb-3 shrink-0 " + canvas.taskClass,
     "aria-live": "polite", "aria-label": "Tu consigna actual",
   }) : null;
   function updateTaskCard(text) {
@@ -475,13 +479,18 @@ export function openBymaxSession(cfg) {
     input.focus();
   }
 
+  // Lo que se ENVIA: en un lienzo con campos (Para, Asunto...) se arma con ellos;
+  // sin lienzo, es el texto de siempre.
+  const outgoing = (typed) => (canvas ? canvas.compose(typed) : String(typed).trim());
   const ask = () => {
-    const q = input.value.trim();
+    const q = outgoing(input.value);
     if (!q) return;
     input.value = "";
+    canvas?.setText("");
     send(q, true);
   };
   sendBtn.onclick = ask;
+  if (canvas) input.addEventListener("input", () => canvas.setText(input.value));
   input.addEventListener("keydown", (e) => {
     if (e.key !== "Enter") return;
     if (richCanvas && e.shiftKey) return; // Shift+Enter = salto de linea (textarea)
@@ -521,7 +530,7 @@ export function openBymaxSession(cfg) {
         onFinal: (t) => { input.value = t; },
         onEnd: (finalText) => {
           setMic(false);
-          const q = (finalText || input.value).trim();
+          const q = outgoing(finalText || input.value);
           if (q) { input.value = ""; send(q, true); }  // envia solo al terminar de hablar
           else push("No te escuche. Toca el microfono y habla en " + langLabel + " (fuerte y claro). Si no aparece nada, revisa el permiso del microfono.", "bot");
         },
@@ -628,6 +637,13 @@ export function openBymaxSession(cfg) {
     onclick: close,
   }, "\u2190 Volver") : null;
 
+  // Piezas del cuerpo de la tarjeta (el orden final lo decide el lienzo).
+  const logPane = el("div", { class: "mt-3 border-t border-slate-800 pt-2 flex-1 min-h-0 overflow-y-auto" }, log);
+  const actionRow = el("div", { class: "mt-2 flex justify-between gap-2" },
+    finishBtn || el("span"),
+    el("div", { class: "flex gap-2" }, vocabBtn || el("span"), helpBtn));
+  const composerRow = el("div", { class: "mt-2 flex gap-2" }, ...(speechSupported() ? [micBtn] : []), input, sendBtn);
+
   // TRES formatos de "lienzo" (pedido de Joshua: "lienzo mas grande y bonito,
   // espacioso"):
   //   1) hasSidebar -> pantalla completa CON panel lateral (Gramatica).
@@ -638,7 +654,7 @@ export function openBymaxSession(cfg) {
     class: (hasSidebar
       ? "robot-pop flex-1 min-h-0 min-w-0 " + theme.card + " rounded-none lg:rounded-2xl lg:m-3 p-4 sm:p-6 flex flex-col"
       : fullscreen
-        ? "robot-pop w-full max-w-3xl min-h-0 " + theme.card + " rounded-none sm:rounded-3xl p-4 sm:p-6 lg:p-8 flex flex-col " +
+        ? "robot-pop w-full " + (richCanvas ? "max-w-6xl" : "max-w-3xl") + " min-h-0 " + theme.card + " rounded-none sm:rounded-3xl p-4 sm:p-6 lg:p-8 flex flex-col " +
           "h-[100dvh] sm:h-auto sm:max-h-[88dvh]"
         : "robot-pop max-w-lg w-full " + theme.card + " rounded-2xl p-4 sm:p-6 flex flex-col max-h-[92dvh] min-h-0") +
       (theme.card.includes("shadow") ? "" : " shadow-2xl"), // DEFAULT no trae sombra propia -> la de siempre
@@ -646,15 +662,9 @@ export function openBymaxSession(cfg) {
   },
     backBtn,
     headerRow,
-    taskSlot,
-
-    el("div", { class: "mt-3 border-t border-slate-800 pt-2 flex-1 min-h-0 overflow-y-auto" }, log),
-
-    el("div", { class: "mt-2 flex justify-between gap-2" },
-      finishBtn || el("span"),
-      el("div", { class: "flex gap-2" }, vocabBtn || el("span"), helpBtn)),
-    el("div", { class: "mt-2 flex gap-2" }, ...(speechSupported() ? [micBtn] : []), input, sendBtn),
-    richCanvas ? el("p", { class: "mt-1 text-[11px] text-slate-500" }, "Enter env\u00eda \u00b7 Shift+Enter hace un salto de l\u00ednea") : null);
+    ...(canvas
+      ? canvas.arrange({ taskSlot, logPane, actionRow, composerRow })
+      : [logPane, actionRow, composerRow]));
 
   // Modal clasico (centrado, con backdrop) o pantalla completa con panel
   // lateral de referencia -- ver nota de `hasSidebar` arriba.
