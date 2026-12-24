@@ -24,6 +24,7 @@ import { BYMAX_WORKER_URL, bymaxAiEnabled, multilingualEnabled } from "../config
 import { buildNotebookPrompt } from "../core/notebook.js";
 import { parseFeedback } from "../core/feedback.js";
 import { addToNotebook } from "../ui/notebook-store.js";
+import { recordWritingScore } from "../core/writing-score.js";
 import { sessionEnd } from "../ui/session-end.js";
 import { difficultyPrompt, clampLevel, levelLabel, DEFAULT_LEVEL, makeSkillKey, getSkillLevel, setSkillLevel } from "../core/difficulty.js";
 import { sessionTheme } from "../ui/session-theme.js";
@@ -231,6 +232,13 @@ export function openBymaxSession(cfg) {
           unitId: cfg.unitId, title: cfg.unitTitle || topic, level, lang: targetLang,
           skill: cfg.skill || "", // competencia de esta sesion -> pestana del cuaderno
         }, parsed);
+        // Writing Score: mismo puntaje que ya se calculo arriba para el cuaderno
+        // (parseFeedback ya trae PUNTAJE) -- se reusa, no se pide nada nuevo a la
+        // IA. Solo aplica a sesiones de Writing (ver features/writing.js::launch,
+        // que es quien pasa skill:"writing"); grammar/vocab no tocan este marcador.
+        if (cfg.skill === "writing" && typeof parsed.score === "number") {
+          recordWritingScore(cfg.userId, parsed.score);
+        }
       }
     } catch (e) { console.warn("[Bymax] no se pudo generar el cuaderno:", e); }
   }

@@ -1,16 +1,31 @@
 /**
  * features/writing.js — Hub de ESCRITURA con Bymax (perrito robot).
  *
- * En vez de un chat generico, el Writing presenta 5 familias de ejercicios
- * (guiados, funcional, creativo, academico, edicion) con sus tipos. Cada tipo
- * abre una sesion con Bymax donde el da UNA consigna, espera el texto del alumno
- * y lo corrige (lineas TIP:). El idioma de la guia se adapta al nivel. DRY: la
- * sesion reutiliza openBymaxSession (mode "class") con onFinish para el progreso.
+ * ESTRUCTURA (de arriba a abajo, pensada para CERO paralisis de decision):
+ *   1) TU LECCION DE ESTA UNIDAD: la leccion guionada que YA trae cada unidad
+ *      del curso (lesson-player.js, paso a paso con el vocabulario/gramatica
+ *      propios) -- antes era inalcanzable desde aqui (el hub saltaba directo
+ *      al catalogo generico), ahora es la accion PRINCIPAL: un click, cero
+ *      decisiones, cumple de verdad "sin miedo a la hoja en blanco".
+ *   2) Tu progreso en Writing (puntaje, ver core/writing-score.js).
+ *   3) Practica rapida (<details>, colapsada): 5 drills deterministas,
+ *      offline, autocorregidos -- buen calentamiento, no el plato principal.
+ *   4) Dictado (<details>, colapsada): escucha y escribe.
+ *   5) Con Megan (guiado por IA): 5 familias de ejercicios en <details>, solo
+ *      la mas avanzada que el alumno ya maneja se abre sola; el resto se
+ *      explora si se quiere, sin abrumar con ~20 botones de una.
+ *
+ * Cada tipo de la seccion 5 abre una sesion con Bymax donde el da UNA consigna,
+ * espera el texto del alumno y lo corrige (lineas TIP:). El idioma de la guia
+ * se adapta al nivel. DRY: la sesion reutiliza openBymaxSession (mode "class")
+ * con onFinish para el progreso; el PUNTAJE que esa sesion ya calcula para el
+ * cuaderno de errores se reusa tal cual para el Writing Score (cero llamadas
+ * nuevas a la IA, ver bymax-session.js::generateNotebook).
  */
 import { el } from "../ui/dom.js";
 import { teacherFace } from "../ui/bymax-mascot.js";
 import { robotName } from "../ui/robot.js";
-import { isAtLeast } from "../data/cefr.js";
+import { isAtLeast, cefrRank } from "../data/cefr.js";
 import { completeLesson } from "../services/course.js";
 import { openBymaxSession } from "./bymax-session.js";
 import { levelFromCefr } from "../core/difficulty.js";
@@ -19,6 +34,9 @@ import { DRILL_TYPES } from "../data/writing-drills.js";
 import { openDrillDeck } from "./writing-drills-player.js";
 import { openDictogloss } from "./dictogloss.js";
 import { unitTts } from "../data/languages.js";
+import { go } from "../ui/router.js";
+import { ICONS } from "../ui/icons.js";
+import { getWritingScore } from "../core/writing-score.js";
 
 // Como debe comportarse Bymax en CUALQUIER ejercicio de escritura. {LANG} se
 // reemplaza por el idioma META de la unidad (Italian/Portuguese/English...) para
@@ -63,6 +81,10 @@ const GROUPS = [
         instr: "Short messages/notes: ask for a brief note, invitation, or thank-you message." },
       { label: "Resenas", desc: "Opiniones sobre pelicula, libro, restaurante o producto.",
         instr: "Reviews: ask the student to write a short review with an opinion and a recommendation." },
+      { label: "Carta de presentacion", desc: "Destaca tu experiencia para un puesto especifico (cover letter).",
+        instr: "Cover letter: assign a short cover letter for a specific job opening related to the unit topic, highlighting relevant experience and motivation." },
+      { label: "Formulario o solicitud", desc: "Completa los datos de una solicitud o formulario formal.",
+        instr: "Form/application: give a realistic form (job application, visa, membership...) with fields; the student writes short formal answers for each field." },
     ],
   },
   {
@@ -89,6 +111,8 @@ const GROUPS = [
         instr: "Report/proposal: give a situation; ask for a formal short report (intro, findings, recommendation)." },
       { label: "Resumen", desc: "Sintetiza las ideas clave con tus propias palabras.",
         instr: "Summarizing: provide a short passage and ask the student to summarize its key ideas in their own words (paraphrasing)." },
+      { label: "Comparar y contrastar", desc: "Senala semejanzas y diferencias entre dos opciones.",
+        instr: "Compare and contrast essay: give two related options/items from the unit topic; ask for a short paragraph comparing similarities and differences with a conclusion." },
     ],
   },
   {
@@ -177,23 +201,38 @@ export function openWriting(unit, opts = {}) {
     });
   }
 
-  const list = el("div", { class: "mt-4 space-y-5" }, ...GROUPS.map((g) => {
+  // Grupo recomendado: el que tenga el `min` MAS ALTO que el alumno ya puede
+  // manejar (por RANGO de CEFR, no por posicion en el arreglo -- los grupos NO
+  // estan ordenados estrictamente por dificultad, ej. "Edicion" (B1) viene
+  // DESPUES de "Academica" (B2)). Ese grupo se abre solo; el resto queda
+  // colapsado (<details>) para no tirarle ~20 botones de una (pedido de
+  // Joshua: menos opciones a la vista de entrada, sin esconder nada -- se
+  // puede explorar).
+  let recommendedGroupIdx = 0;
+  let bestRank = -1;
+  GROUPS.forEach((g, i) => {
+    if (isAtLeast(level, g.min) && cefrRank(g.min) > bestRank) { bestRank = cefrRank(g.min); recommendedGroupIdx = i; }
+  });
+
+  const list = el("div", { class: "mt-2 space-y-3" }, ...GROUPS.map((g, i) => {
     const rec = isAtLeast(level, g.min);
-    return el("section", {},
-      el("div", { class: "flex items-center gap-2" },
-        el("h3", { class: "font-bold text-slate-100" }, g.title),
+    return el("details", { class: "group/det rounded-xl bg-slate-800/40 border border-slate-700 overflow-hidden", open: i === recommendedGroupIdx ? "" : null },
+      el("summary", { class: "cursor-pointer select-none p-3 flex items-center gap-2 hover:bg-slate-800/70" },
+        el("span", { class: "w-4 h-4 text-slate-400 shrink-0 transition group-open/det:rotate-180", html: ICONS.chevron }),
+        el("span", { class: "font-bold text-slate-100 text-sm" }, g.title),
         rec ? el("span", { class: "text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-200" }, "Ideal para tu nivel") : null),
-      el("p", { class: "text-xs text-slate-400 mt-0.5" }, g.note),
-      el("div", { class: "mt-2 grid sm:grid-cols-2 gap-2" }, ...g.items.map((item) =>
-        el("button", {
-          type: "button",
-          class: `text-left rounded-xl p-3 bg-gradient-to-br ${g.color} text-white shadow ` +
-            "hover:brightness-110 focus:outline focus:outline-2 focus:outline-white/80 transition",
-          onclick: () => launch(item),
-          "aria-label": "Ejercicio: " + item.label,
-        },
-          el("p", { class: "font-semibold text-sm" }, item.label),
-          el("p", { class: "text-xs text-white/85 mt-0.5 leading-snug" }, item.desc)))));
+      el("div", { class: "px-3 pb-3" },
+        el("p", { class: "text-xs text-slate-400 mb-2" }, g.note),
+        el("div", { class: "grid sm:grid-cols-2 gap-2" }, ...g.items.map((item) =>
+          el("button", {
+            type: "button",
+            class: `text-left rounded-xl p-3 bg-gradient-to-br ${g.color} text-white shadow ` +
+              "hover:brightness-110 focus:outline focus:outline-2 focus:outline-white/80 transition",
+            onclick: () => launch(item),
+            "aria-label": "Ejercicio: " + item.label,
+          },
+            el("p", { class: "font-semibold text-sm" }, item.label),
+            el("p", { class: "text-xs text-white/85 mt-0.5 leading-snug" }, item.desc))))));
   }));
 
   // NIVEL 1-2: practica DETERMINISTA (arriba, acceso rapido). Solo muestra los
@@ -201,21 +240,57 @@ export function openWriting(unit, opts = {}) {
   const available = DRILL_TYPES
     .map((t) => ({ t, count: t.gen(unit).length }))
     .filter((x) => x.count);
-  const drillsSection = available.length ? el("section", { class: "mt-4" },
-    el("div", { class: "flex items-center gap-2" },
-      el("h3", { class: "font-bold text-slate-100" }, "Pr\u00e1ctica r\u00e1pida"),
+  const drillsSection = available.length ? el("details", { class: "group/det mt-4 rounded-xl bg-slate-800/40 border border-slate-700 overflow-hidden" },
+    el("summary", { class: "cursor-pointer select-none p-3 flex items-center gap-2 hover:bg-slate-800/70" },
+      el("span", { class: "w-4 h-4 text-slate-400 shrink-0 transition group-open/det:rotate-180", html: ICONS.chevron }),
+      el("span", { class: "w-5 h-5 text-slate-300 shrink-0", html: ICONS.grid }),
+      el("span", { class: "font-bold text-slate-100 text-sm" }, "Pr\u00e1ctica r\u00e1pida"),
       el("span", { class: "text-[10px] px-2 py-0.5 rounded-full bg-sky-500/20 border border-sky-500/40 text-sky-200" }, "Sin conexi\u00f3n \u00b7 instant\u00e1neo")),
-    el("p", { class: "text-xs text-slate-400 mt-0.5" }, "Autocorregidos con el vocabulario y la gram\u00e1tica de la unidad."),
-    el("div", { class: "mt-2 grid sm:grid-cols-2 gap-2" }, ...available.map(({ t, count }) =>
-      el("button", {
-        type: "button",
-        class: "text-left rounded-xl p-3 bg-gradient-to-br from-slate-700 to-slate-800 border border-slate-600 " +
-          "text-white shadow hover:brightness-110 focus:outline focus:outline-2 focus:outline-white/80 transition",
-        onclick: () => launchDrills(t),
-        "aria-label": "Pr\u00e1ctica: " + t.label,
-      },
-        el("p", { class: "font-semibold text-sm" }, t.label + "  \u00b7  " + count),
-        el("p", { class: "text-xs text-white/80 mt-0.5 leading-snug" }, t.desc))))) : null;
+    el("div", { class: "px-3 pb-3" },
+      el("p", { class: "text-xs text-slate-400 mb-2" }, "Autocorregidos con el vocabulario y la gram\u00e1tica de la unidad."),
+      el("div", { class: "grid sm:grid-cols-2 gap-2" }, ...available.map(({ t, count }) =>
+        el("button", {
+          type: "button",
+          class: "text-left rounded-xl p-3 bg-gradient-to-br from-slate-700 to-slate-800 border border-slate-600 " +
+            "text-white shadow hover:brightness-110 focus:outline focus:outline-2 focus:outline-white/80 transition",
+          onclick: () => launchDrills(t),
+          "aria-label": "Pr\u00e1ctica: " + t.label,
+        },
+          el("p", { class: "font-semibold text-sm" }, t.label + "  \u00b7  " + count),
+          el("p", { class: "text-xs text-white/80 mt-0.5 leading-snug" }, t.desc)))))) : null;
+
+  // TARJETA PRINCIPAL: la leccion de escritura GUIONADA de esta unidad (ya
+  // existe en TODAS las unidades del curso -- vocabulario/gramatica propios,
+  // paso a paso con lesson-player.js) -- hallazgo real: antes era inalcanzable,
+  // el hub saltaba directo al catalogo generico de IA y la dejaba huerfana.
+  // Ahora es la PRIMERA accion (resuelve "sin miedo a la hoja en blanco" de
+  // verdad: un solo click, cero decisiones) y el resto queda como refuerzo.
+  const hasScriptedLesson = !!(lesson && lesson.activities && lesson.activities.length);
+  const scriptedHero = hasScriptedLesson ? el("button", {
+    type: "button",
+    class: "w-full text-left rounded-2xl p-4 sm:p-5 bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-700 " +
+      "text-white shadow-lg hover:brightness-110 focus:outline focus:outline-2 focus:outline-white/80 transition",
+    onclick: () => { close(); go("/leccion/" + lesson.id); },
+    "aria-label": "Tu lecci\u00f3n de escritura de esta unidad: " + lesson.title,
+  },
+    el("span", { class: "text-[10px] font-black tracking-widest bg-white/20 px-2 py-0.5 rounded-full" }, "TU LECCI\u00d3N DE ESTA UNIDAD"),
+    el("p", { class: "font-black text-lg mt-2" }, lesson.title),
+    el("p", { class: "text-sm text-white/90 mt-1 leading-snug" },
+      "Paso a paso, con el vocabulario y la gram\u00e1tica de " + title + ". Ideal para empezar sin pensarlo."),
+    el("span", { class: "mt-3 inline-flex items-center gap-1 font-bold text-sm bg-white/15 px-3 py-1.5 rounded-full" },
+      "Empezar lecci\u00f3n", el("span", { class: "w-3.5 h-3.5 -rotate-90", html: ICONS.chevron }))) : null;
+
+  // Puntaje de Writing (sesiones con IA, ver core/writing-score.js): solo se
+  // muestra si ya hay al menos 1 sesion -- antes de eso seria una tira vacia.
+  const wscore = opts.userId ? getWritingScore(opts.userId) : null;
+  const scoreStrip = (wscore && wscore.sessions > 0) ? el("div", {
+    class: "flex items-center gap-4 text-xs text-slate-300 bg-slate-800/50 border border-slate-700 rounded-xl px-3 py-2",
+    "aria-label": "Tu progreso en Writing",
+  },
+    el("span", { class: "w-4 h-4 text-amber-300 shrink-0", html: ICONS.star }),
+    el("span", {}, el("b", { class: "text-emerald-300" }, String(wscore.best)), " mejor"),
+    el("span", {}, el("b", { class: "text-sky-300" }, String(wscore.avg)), " promedio"),
+    el("span", {}, el("b", { class: "text-slate-100" }, String(wscore.sessions)), " sesi\u00f3n" + (wscore.sessions === 1 ? "" : "es"))) : null;
 
   const card = el("div", {
     class: "robot-pop max-w-2xl w-full bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl flex flex-col max-h-[92dvh] overflow-hidden",
@@ -227,24 +302,31 @@ export function openWriting(unit, opts = {}) {
         el("p", { class: "font-bold text-indigo-300" }, "Writing con " + name),
         el("p", { class: "text-xs text-slate-400" }, "Elige un tipo de ejercicio \u00b7 " + title + " \u00b7 nivel " + level)),
       el("button", { class: "grid place-items-center w-9 h-9 rounded-full bg-white/5 text-slate-300 hover:bg-white/10 text-lg", "aria-label": "Cerrar", onclick: close }, "\u2715")),
-    el("div", { class: "p-4 sm:p-5 overflow-y-auto" },
+    el("div", { class: "p-4 sm:p-5 overflow-y-auto space-y-3" },
       el("p", { class: "text-sm text-slate-300" },
         name + " te dar\u00e1 una consigna, escribes tu respuesta y \u00e9l te corrige con tips. \u00a1Sin miedo a la hoja en blanco!"),
+      scriptedHero,
+      scoreStrip,
       drillsSection,
-      el("section", { class: "mt-4" },
-        el("div", { class: "flex items-center gap-2" },
-          el("h3", { class: "font-bold text-slate-100" }, "Dictado (escucha y escribe)"),
+      el("details", { class: "group/det rounded-xl bg-slate-800/40 border border-slate-700 overflow-hidden" },
+        el("summary", { class: "cursor-pointer select-none p-3 flex items-center gap-2 hover:bg-slate-800/70" },
+          el("span", { class: "w-4 h-4 text-slate-400 shrink-0 transition group-open/det:rotate-180", html: ICONS.chevron }),
+          el("span", { class: "w-5 h-5 text-cyan-300 shrink-0", html: ICONS.sound }),
+          el("span", { class: "font-bold text-slate-100 text-sm" }, "Dictado (escucha y escribe)"),
           el("span", { class: "text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-500/40 text-cyan-200" }, "Oye \u00b7 escribe")),
-        el("p", { class: "text-xs text-slate-400 mt-0.5" }, name + " dice una frase (texto oculto) y t\u00fa escribes lo que o\u00edste; te corrige palabra por palabra."),
-        el("button", {
-          type: "button",
-          class: "mt-2 w-full text-left rounded-xl p-3 bg-gradient-to-br from-sky-600 to-cyan-700 text-white shadow hover:brightness-110 focus:outline focus:outline-2 focus:outline-white/80 transition",
-          onclick: launchDictado,
-          "aria-label": "Dictado: escucha y escribe con " + name,
-        },
-          el("p", { class: "font-semibold text-sm" }, "Empezar dictado"),
-          el("p", { class: "text-xs text-white/85 mt-0.5 leading-snug" }, "Comprensi\u00f3n auditiva + ortograf\u00eda del vocabulario de la unidad."))),
-      el("h3", { class: "font-bold text-slate-100 mt-6" }, "Con " + name + " (guiado por IA)"),
+        el("div", { class: "px-3 pb-3" },
+          el("p", { class: "text-xs text-slate-400 mb-2" }, name + " dice una frase (texto oculto) y t\u00fa escribes lo que o\u00edste; te corrige palabra por palabra."),
+          el("button", {
+            type: "button",
+            class: "w-full text-left rounded-xl p-3 bg-gradient-to-br from-sky-600 to-cyan-700 text-white shadow hover:brightness-110 focus:outline focus:outline-2 focus:outline-white/80 transition",
+            onclick: launchDictado,
+            "aria-label": "Dictado: escucha y escribe con " + name,
+          },
+            el("p", { class: "font-semibold text-sm" }, "Empezar dictado"),
+            el("p", { class: "text-xs text-white/85 mt-0.5 leading-snug" }, "Comprensi\u00f3n auditiva + ortograf\u00eda del vocabulario de la unidad.")))),
+      el("div", { class: "flex items-center gap-2 mt-2" },
+        el("span", { class: "w-5 h-5 text-violet-300", html: ICONS.bulb }),
+        el("h3", { class: "font-bold text-slate-100" }, "Con " + name + " (guiado por IA)")),
       list));
 
   const overlay = el("div", {
