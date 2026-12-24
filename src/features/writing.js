@@ -39,17 +39,9 @@ import { unitTts } from "../data/languages.js";
 import { go } from "../ui/router.js";
 import { ICONS } from "../ui/icons.js";
 import { getWritingScore } from "../core/writing-score.js";
+import { buildWritingTopic } from "../core/writing-brief.js";
 
-// Como debe comportarse Bymax en CUALQUIER ejercicio de escritura. {LANG} se
-// reemplaza por el idioma META de la unidad (Italian/Portuguese/English...) para
-// que las consignas y ejemplos NO salgan siempre en ingles.
-const BEHAVIOR =
-  "You are {TEACHER}, a warm, encouraging writing coach for a Spanish-speaking learner who is learning {LANG}. " +
-  "Run the writing exercise described below. Give ONE short, clear task at a time using the unit topic. " +
-  "EVERY task, example sentence, and the text the student must write MUST be in {LANG} (never English unless {LANG} is English). " +
-  "Wait for the student's written answer. Then reply: (1) a brief praise, (2) each correction on its own " +
-  "line starting with 'TIP:' (grammar, vocabulary, spelling, style). Keep guidance in SPANISH if the level " +
-  "is A1-B2, and in {LANG} if the level is C1-C2. End by offering the next task. Be concise and kind.";
+// El prompt de Megan para escritura vive en core/writing-brief.js.
 
 // Familias de ejercicios (con nivel recomendado minimo y sus tipos).
 const GROUPS = [
@@ -65,12 +57,12 @@ const GROUPS = [
       { label: "Reordenar oraciones", desc: "Arma la oraci\u00f3n tocando las palabras en orden.", drill: "reordenar" },
       // Estos SI necesitan produccion libre -> Megan por chat (lienzo enriquecido).
       { label: "Transformar oraciones", desc: "Reescribe cambiando la estructura, mismo significado.",
-        instr: "Sentence transformation: give a sentence and a target change (active/passive, synonym, tense); student rewrites it." },
+        instr: "Sentence transformation about the unit topic: show one sentence and the change to make (passive, negative, another tense). The learner rewrites it. OUTPUT: one sentence." },
       { label: "Unir oraciones", desc: "Combina dos frases con because, although, however...",
-        instr: "Sentence joining: give two simple sentences; the student combines them using a suitable connector." },
+        instr: "Sentence joining about the unit topic: show two short related sentences. The learner joins them with a connector (because, although, however). OUTPUT: one sentence." },
       { label: "Traducir frases", desc: "Reconstruye en ingl\u00e9s una frase del espa\u00f1ol.", drill: "traduccion" },
       { label: "Escalera de oraciones", desc: "De 1 palabra a un mini-p\u00e1rrafo, paso a paso.",
-        instr: "Sentence ladder scaffold: advance ONE rung per turn using the unit vocabulary -> (1) ask for ONE word, (2) a short phrase with it, (3) a full sentence, (4) combine two sentences with a connector (because/although/however), (5) a 2-3 sentence mini-paragraph. Praise and correct softly at each rung." },
+        instr: "Sentence ladder about the unit topic, one rung per turn: (1) one key word, (2) a short phrase, (3) a full sentence, (4) two sentences joined with because/although, (5) a 3-sentence mini-paragraph. OUTPUT: the answer for the current rung." },
     ],
   },
   {
@@ -79,15 +71,15 @@ const GROUPS = [
     min: "A2", color: "from-emerald-500 to-teal-600",
     items: [
       { label: "Correos y cartas", layout: "letter", desc: "E-mails formales (empleo, quejas) e informales.",
-        instr: "Emails/letters: assign a realistic email or letter task (formal or informal) related to the unit topic." },
+        instr: "Realistic work email about the unit topic (e.g. ask your manager for a day off, report a delay). OUTPUT: subject line, greeting, body, closing." },
       { label: "Mensajes y notas", layout: "message", desc: "Avisos, invitaciones cortas, notas de agradecimiento.",
-        instr: "Short messages/notes: ask for a brief note, invitation, or thank-you message." },
+        instr: "Short note to a colleague or friend about the unit topic (invitation, thanks or reminder). OUTPUT: 1-3 sentences." },
       { label: "Resenas", layout: "review", desc: "Opiniones sobre pelicula, libro, restaurante o producto.",
-        instr: "Reviews: ask the student to write a short review with an opinion and a recommendation." },
+        instr: "Review of something related to the unit (a product, a place, a course). OUTPUT: a short review with an opinion and a recommendation." },
       { label: "Carta de presentacion", layout: "cover", desc: "Destaca tu experiencia para un puesto especifico (cover letter).",
-        instr: "Cover letter: assign a short cover letter for a specific job opening related to the unit topic, highlighting relevant experience and motivation." },
+        instr: "Cover letter for a specific job opening related to the unit topic (role and company). OUTPUT: greeting, two short paragraphs (who you are, why this role), closing." },
       { label: "Formulario o solicitud", layout: "form", desc: "Completa los datos de una solicitud o formulario formal.",
-        instr: "Form/application: give a realistic form (job application, visa, membership...) with fields; the student writes short formal answers for each field." },
+        instr: "Realistic form related to the unit (job, course, membership) with 3-4 labeled fields. OUTPUT: one full sentence answering each field." },
     ],
   },
   {
@@ -96,11 +88,11 @@ const GROUPS = [
     min: "A2", color: "from-fuchsia-500 to-pink-600",
     items: [
       { label: "Diario", layout: "journal", desc: "Escribe sobre tu rutina, pensamientos o experiencias.",
-        instr: "Journaling: prompt a short diary entry about the student's day, thoughts, or a recent experience." },
+        instr: "Diary entry about the learner's own day or week, using unit vocabulary. OUTPUT: a short dated entry." },
       { label: "Historia con imagen", layout: "scene", desc: "Describe una escena o cuenta lo que sucede.",
-        instr: "Picture description/storytelling: describe an imagined scene/photo in words and ask the student to write what is happening." },
+        instr: "One concrete scene about the unit topic (place, time, people, action), described in words. OUTPUT: 3-5 sentences saying what happens." },
       { label: "Relato corto", layout: "story", desc: "Continua una historia a partir de un inicio dado.",
-        instr: "Short story: give an opening line (e.g. 'That Tuesday, the phone rang at 3:00 AM...') and the student continues it." },
+        instr: "Dramatic opening line about the unit topic. The learner continues it with a conflict and an ending. OUTPUT: 6-8 sentences." },
     ],
   },
   {
@@ -109,13 +101,13 @@ const GROUPS = [
     min: "B2", color: "from-indigo-500 to-violet-600",
     items: [
       { label: "Ensayo argumentativo", layout: "essay", desc: "Argumenta a favor o en contra de un tema.",
-        instr: "Argumentative essay: give a debatable topic and ask for a short opinion/discursive paragraph with reasons." },
+        instr: "Debatable opinion about the unit topic. The learner argues for or against with two reasons. OUTPUT: introduction, two arguments, conclusion." },
       { label: "Informe o propuesta", layout: "report", desc: "Analiza datos y propon soluciones con estructura formal.",
-        instr: "Report/proposal: give a situation; ask for a formal short report (intro, findings, recommendation)." },
+        instr: "Short situation with one data point (e.g. sales fell 10% in March). OUTPUT: a formal report with introduction, findings and a recommendation." },
       { label: "Resumen", layout: "summary", desc: "Sintetiza las ideas clave con tus propias palabras.",
-        instr: "Summarizing: provide a short passage and ask the student to summarize its key ideas in their own words (paraphrasing)." },
+        instr: "Show a 4-6 sentence passage about the unit topic IN FULL in your first message. The learner summarizes it in their own words. OUTPUT: a 2-3 sentence summary." },
       { label: "Comparar y contrastar", layout: "compare", desc: "Senala semejanzas y diferencias entre dos opciones.",
-        instr: "Compare and contrast essay: give two related options/items from the unit topic; ask for a short paragraph comparing similarities and differences with a conclusion." },
+        instr: "Two related options from the unit topic. The learner compares them. OUTPUT: one paragraph with similarities, differences and a conclusion." },
     ],
   },
   {
@@ -124,9 +116,9 @@ const GROUPS = [
     min: "B1", color: "from-amber-500 to-orange-600",
     items: [
       { label: "Buscar errores", layout: "errors", desc: "Identifica y corrige faltas en un texto dado.",
-        instr: "Error correction: give a short text with 3-5 mistakes; the student rewrites it correctly." },
+        instr: "Show a 4-5 sentence text about the unit topic IN FULL, with 3 deliberate mistakes. The learner rewrites it correctly. OUTPUT: the full corrected text." },
       { label: "Parafrasear", layout: "paraphrase", desc: "Reescribe un parrafo cambiando vocabulario y estructura.",
-        instr: "Paraphrasing: give a short paragraph; the student rewrites it keeping the meaning but changing words and structure." },
+        instr: "Show a 3-4 sentence paragraph about the unit topic IN FULL. The learner rewrites it with the same meaning and different words. OUTPUT: the rewritten paragraph." },
     ],
   },
 ];
@@ -186,9 +178,7 @@ export function openWriting(unit, opts = {}) {
     // {TEACHER} lo sustituye el Worker con el nombre real del profe (Megan por
     // defecto, o como lo haya renombrado el alumno) -> la IA nunca se presenta
     // con el nombre interno del motor.
-    const behavior = BEHAVIOR.replaceAll("{LANG}", langEn).replaceAll("{TEACHER}", name);
-    const topic = (`${behavior}\nUnit: "${title}" (level ${level}).\n` +
-      `EXERCISE: ${item.label} - ${item.instr}`).slice(0, 695);
+    const topic = buildWritingTopic({ item, title, level, teacher: name, langEn, vocab: unit?.vocab });
     const onFinish = markDone;
     close();
     openBymaxSession({

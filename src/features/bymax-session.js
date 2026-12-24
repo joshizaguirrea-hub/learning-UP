@@ -313,7 +313,14 @@ export function openBymaxSession(cfg) {
   function updateTaskCard(text) {
     if (!taskSlot) return;
     taskSlot.replaceChildren(
-      el("p", { class: "text-[10px] font-black uppercase tracking-widest text-emerald-300 mb-1.5" }, "Tu consigna"),
+      el("div", { class: "flex items-center justify-between gap-2 mb-2" },
+        el("p", { class: "text-xs font-black uppercase tracking-widest text-emerald-300" }, "Tu consigna"),
+        el("button", {
+          type: "button", title: "Escuchar", "aria-label": "Escuchar la consigna",
+          class: "shrink-0 w-9 h-9 grid place-items-center rounded-full text-emerald-300 hover:bg-emerald-500/20 " +
+            "focus:outline focus:outline-2 focus:outline-emerald-400",
+          onclick: () => speakSmart(text, { targetLang, ttsVoice }), html: ICONS.sound,
+        })),
       el("p", { class: "text-slate-100 text-base sm:text-lg leading-relaxed whitespace-pre-line" }, text));
   }
 
@@ -372,7 +379,8 @@ export function openBymaxSession(cfg) {
         "aria-label": "Escuchar respuesta", title: "Escuchar",
         onclick: () => speakSmart(speakText, { targetLang, ttsVoice }), html: ICONS.sound,
       }));
-    log.append(row);
+    // En el lienzo la consigna ya vive arriba (taskSlot): no se repite en el chat.
+    if (!canvas) log.append(row);
     // Correcciones/ayuda: TEXTO abajo (NO se hablan -> no rompen la fluidez).
     for (const tip of tips) {
       log.append(el("div", { class: "flex justify-start" },
