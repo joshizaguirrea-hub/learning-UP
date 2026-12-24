@@ -33,7 +33,11 @@ function save(userId, log) {
 /**
  * Registra una entrevista terminada.
  * @param {string} userId
- * @param {object} s - { role, company, seniority, score, improvements, tip }
+ * @param {object} s - { role, company, seniority, score, improvements, tip,
+ *   areas, errors, vocabSuggested }. `errors`/`vocabSuggested` vienen de
+ *   core/feedback.js::parseFeedback -- son el material CONCRETO (frase mala
+ *   -> frase correcta, palabras sugeridas) que Mathias usa despues para
+ *   reforzar al alumno (ver lastCoachMaterial mas abajo).
  * @returns {{log, prev}} log actualizado y la sesion ANTERIOR (para comparar).
  */
 export function recordInterview(userId, s) {
@@ -48,11 +52,40 @@ export function recordInterview(userId, s) {
     areas: s.areas || null,
     improvements: s.improvements || "",
     tip: s.tip || "",
+    errors: Array.isArray(s.errors) ? s.errors.slice(0, 6) : [],
+    vocabSuggested: Array.isArray(s.vocabSuggested) ? s.vocabSuggested.slice(0, 8) : [],
   };
   log.sessions.unshift(entry); // mas reciente primero
   if (log.sessions.length > MAX_SESSIONS) log.sessions.length = MAX_SESSIONS;
   save(userId, log);
   return { log, prev };
+}
+
+/**
+ * Material de refuerzo de la ENTREVISTA mas reciente, listo para que Mathias
+ * (coach de Speaking) lo retome: sus errores puntuales, vocabulario sugerido
+ * y areas flojas (puntaje < 70). `null` si no hay ninguna entrevista todavia.
+ *
+ * POR QUE SEPARADO de lastImprovements(): esa funcion solo devuelve el texto
+ * libre "A mejorar" (para el prompt de la SIGUIENTE entrevista con Susan).
+ * Esto devuelve datos ESTRUCTURADOS (para pintar tarjetas en un sidebar y
+ * para armar el contexto de Mathias) -- dos consumidores distintos, DRY roto
+ * a proposito: mezclar ambos formatos en una sola funcion los haria fragiles.
+ * @param {string} userId
+ * @returns {null | {role, company, at, score, improvements, errors, vocabSuggested, weakAreas}}
+ */
+export function lastCoachMaterial(userId) {
+  const log = getInterviewLog(userId);
+  const last = log.sessions[0];
+  if (!last) return null;
+  const weakAreas = (last.areas || []).filter((a) => (a.value ?? 100) < 70);
+  const hasMaterial = last.errors?.length || last.vocabSuggested?.length || weakAreas.length || last.improvements;
+  if (!hasMaterial) return null;
+  return {
+    role: last.role, company: last.company, at: last.at, score: last.score,
+    improvements: last.improvements, errors: last.errors || [],
+    vocabSuggested: last.vocabSuggested || [], weakAreas,
+  };
 }
 
 /** Agenda la proxima cita de entrenamiento (ISO). */

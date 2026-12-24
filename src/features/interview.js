@@ -24,6 +24,7 @@ import { recordSpeakingScore } from "../core/speaking-score.js";
 import { recordInterview, setNextAppointment, downloadIcs, lastImprovements } from "../core/interview-log.js";
 import { buildFeedbackPrompt, parseFeedback, sectionBody } from "../core/feedback.js";
 import { buildFeedbackDashboard } from "./feedback-dashboard.js";
+import { openSpeakingAssistant } from "./speaking-assistant.js";
 
 const MAX_TURNS = 12; // memoria: ultimos turnos que viajan al Worker
 
@@ -373,6 +374,7 @@ export function openInterview(opts = {}) {
     const { prev } = recordInterview(userId, {
       role: cfg.role, company: cfg.company, seniority: cfg.seniority,
       score, areas: parsed.areas, improvements, tip,
+      errors: parsed.errors, vocabSuggested: parsed.vocabSuggested,
     });
 
     body.replaceChildren(el("div", { class: "w-full max-w-2xl mx-auto pt-4" }, buildFeedbackDashboard({
@@ -380,10 +382,25 @@ export function openInterview(opts = {}) {
       title: "Feedback de tu entrevista",
       stats: { best: saved.best, avg: saved.avg, sessions: saved.sessions },
       prev: (prev && typeof prev.score === "number") ? prev : null,
-      extra: appointmentBox(cfg, improvements),
+      extra: el("div", { class: "space-y-4" }, coachHandoffBox(), appointmentBox(cfg, improvements)),
       onRetry,
       onClose: close,
     })));
+
+    /** Caja "Mathias ya sabe en que fallaste": lo lleva directo al coach de
+     * Speaking, que retoma estos MISMOS errores (ver speaking-assistant.js,
+     * que lee core/interview-log.js::lastCoachMaterial). Un solo click: no
+     * hace falta explicarle a Mathias nada de nuevo. */
+    function coachHandoffBox() {
+      return el("div", { class: "rounded-2xl bg-emerald-500/10 border border-emerald-500/30 p-4" },
+        el("p", { class: "font-bold text-emerald-200" }, "\uD83C\uDFAF Refuerza esto con Mathias"),
+        el("p", { class: "text-xs text-slate-400 mt-0.5" },
+          "Mathias ya tiene tus errores y areas flojas de esta entrevista. Te espera para trabajarlas con material, estructura y practica."),
+        el("button", { type: "button",
+          class: "mt-3 px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-semibold hover:brightness-110 focus:outline focus:outline-2 focus:outline-emerald-300",
+          onclick: () => { close(); openSpeakingAssistant({ level, userId }); },
+        }, "Practicar con Mathias \u2192"));
+    }
   }
 
   /** Caja "Agenda tu proxima cita de entrenamiento" (coach personal). */

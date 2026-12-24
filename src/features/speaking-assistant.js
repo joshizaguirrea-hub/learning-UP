@@ -9,10 +9,19 @@
  * el lienzo arranca en blanco y el contenido surge de la conversacion (ver
  * worker/bymax-worker.js::ASSISTANT_PROMPT). Envoltorio delgado sobre el motor
  * compartido (features/bymax-session.js) -> DRY, mismo look que una clase.
+ *
+ * CONECTADO CON ENTREVISTAS (pedido de Joshua): Mathias (rol "speaking") es el
+ * coach de refuerzo despues de una entrevista con Susan. Si el alumno tiene
+ * una entrevista reciente con puntos debiles, esta pantalla se abre con el
+ * panel "Tu guia de refuerzo" (ver features/coach-sidebar.js) y Mathias ya
+ * sabe, sin preguntar, en que ayudar -- pero sigue respondiendo CUALQUIER
+ * pregunta y charlando libre con normalidad (ver coachContext() mas abajo).
  */
 import { openBymaxSession } from "./bymax-session.js";
 import { teacherName } from "../ui/robot.js";
 import { languageName } from "../data/languages.js";
+import { lastCoachMaterial } from "../core/interview-log.js";
+import { buildCoachSidebar } from "./coach-sidebar.js";
 
 /** Franja horaria del alumno, en texto para que la IA salude como corresponde. */
 function timeGreetingContext() {
@@ -35,12 +44,22 @@ export function openSpeakingAssistant(opts = {}) {
   const langName = languageName(targetLang);
   const name = teacherName("speaking");
 
-  const topic = (
+  // CONEXION DIRECTA con las entrevistas (pedido de Joshua): si el alumno
+  // tuvo una entrevista reciente con Susan, Mathias la retoma SOLO, sin que
+  // el alumno tenga que repetirle nada. Ver core/interview-log.js::
+  // lastCoachMaterial (errores puntuales + areas flojas + vocabulario) y
+  // features/coach-sidebar.js (el panel "Tu guia de refuerzo" a la derecha,
+  // mismo lenguaje visual que "Tu guia de clase" de Megan).
+  const coachMaterial = lastCoachMaterial(opts.userId);
+  const coachSidebar = buildCoachSidebar(coachMaterial);
+
+  const base = (
     timeGreetingContext() + " " +
     "No hay un tema fijo: TU preguntas que quiere hacer el alumno hoy " +
     "(conversar libre, pedir ideas, o reforzar algo especifico de " + langName + "). " +
     "Sigue el protocolo de arranque y las 3 ramas (A/B/C) de tu rol."
-  ).slice(0, 695);
+  );
+  const topic = (coachMaterial ? base + " " + coachContext(coachMaterial) : base).slice(0, 695);
 
   openBymaxSession({
     mode: "assistant",
@@ -49,8 +68,27 @@ export function openSpeakingAssistant(opts = {}) {
     teacher: name,
     userId: opts.userId,
     title: name,
-    subtitle: "Tu asistente de conversacion",
+    subtitle: coachMaterial ? "Refuerzo post-entrevista" : "Tu asistente de conversacion",
     placeholder: "Escribe o toca el microfono para hablar con " + name + "...",
     ariaLabel: "Asistente de conversacion con " + name,
+    sidebar: coachSidebar,
   });
+}
+
+/**
+ * Contexto corto para que Mathias sepa, SIN preguntar, en que ayudar hoy: los
+ * errores y areas flojas de la ultima entrevista. Corto a proposito -- el
+ * Worker recorta `topic` a ~700 chars (ver TOPIC_MAX en bymax-session.js) y
+ * esto compite por espacio con el resto del prompt del rol.
+ * @param {ReturnType<import("../core/interview-log.js").lastCoachMaterial>} material
+ */
+function coachContext(material) {
+  const errs = material.errors.slice(0, 2).map((e) => `"${e.wrong}" -> "${e.right}"`).join("; ");
+  const areas = material.weakAreas.map((a) => a.label).join(", ");
+  return (
+    "CONTEXTO DE COACH: el alumno tuvo una entrevista de trabajo y tiene puntos a reforzar" +
+    (areas ? " en " + areas : "") + (errs ? ". Errores reales: " + errs : "") +
+    ". Trabaja eso con material, estructura y practica en cuanto puedas, pero SIEMPRE responde " +
+    "cualquier pregunta que te haga el alumno y sigue la conversacion libre con naturalidad."
+  );
 }

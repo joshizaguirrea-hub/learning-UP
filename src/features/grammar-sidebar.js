@@ -37,18 +37,7 @@ import { speakButton } from "../ui/speech.js";
 import { topicVerbDeckFor } from "../data/topic-verb-decks.js";
 import { unitVocabulary } from "../core/unit-language.js";
 import { termDisplay, speakSource } from "../ui/bilingual-term.js";
-
-/** Tarjeta contenedora: mismo lenguaje visual (sombra + borde indigo) que el
- * resto del reskin de Gramatica (ver ui/session-theme.js, tema "grammar"). */
-function card(titleText, icon, ...children) {
-  const kids = children.filter(Boolean);
-  if (!kids.length) return null;
-  return el("section", { class: "rounded-2xl bg-slate-900 border border-indigo-500/20 shadow-lg p-4" },
-    el("div", { class: "flex items-center gap-2 mb-3" },
-      el("span", { class: "w-5 h-5 text-indigo-300 shrink-0", html: icon }),
-      el("p", { class: "text-sm font-bold uppercase tracking-wide text-indigo-300" }, titleText)),
-    ...kids);
-}
+import { sectionCard as card } from "../ui/section-card.js";
 
 /** Una frase de ejemplo con audio + resaltado (verbo/foco, ver ui/richtext.js)
  * ya usado en grammar.examples de las unidades (ver data/units/work-career-b1.js).

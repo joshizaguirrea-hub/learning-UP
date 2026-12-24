@@ -6,10 +6,15 @@
  * prompt para Bymax (askBymax). Resultado: contenido de CV en ingles + notas en
  * espanol, separados (sin spanglish).
  *
- * PRIVACIDAD: todo es EFIMERO. El CV son datos personales -> NO se guarda en la
- * base ni en localStorage; vive solo en memoria mientras la pantalla esta abierta.
+ * PRIVACIDAD: el CONTENIDO del CV (experiencia, logros, etc.) es EFIMERO -> NO
+ * se guarda en la base ni en localStorage; vive solo en memoria mientras la
+ * pantalla esta abierta. UNICA EXCEPCION, explicita y separada: los datos de
+ * CONTACTO (correo/telefono/direccion) que el cliente confirme y guarde a
+ * proposito en el flujo "CV de alta calidad" (ver detectContact() + boton
+ * "Guardar en mi perfil" en showPro()) -- eso SI llega a student_profiles,
+ * porque el cliente lo pidio con un click explicito, no por subir el archivo.
  */
-import { getStudentProfile } from "../services/profiles.js";
+import { getStudentProfile, updateStudentProfile } from "../services/profiles.js";
 import { ICONS } from "../ui/icons.js";
 import { el, mount } from "../ui/dom.js";
 import { accentGrad } from "../ui/theme.js";
@@ -18,6 +23,7 @@ import { backHome, screenHeader } from "../ui/hub-ui.js";
 import { askBymax } from "../services/bymax-ai.js";
 import { bymaxAiEnabled } from "../config/bymax.js";
 import { extractTextFromFile } from "../ui/file-text.js";
+import { extractContactInfo, hasAnyContactInfo } from "../core/contact-extract.js";
 import { parseCv, printCv, downloadCvDoc } from "./cv-document.js";
 import { getTeacherName } from "../ui/robot-prefs.js";
 
@@ -331,6 +337,61 @@ export async function renderCvCoach(container, user) {
       rows: "3", maxlength: "600", placeholder: "Ej. SQL, Python, Power BI, storytelling con datos, ingles B2..." });
 
     const fileStatus = el("span", { class: "text-xs text-slate-400", role: "status" }, "");
+
+    // --- Datos de CONTACTO (pedido de Joshua: el CV casi siempre los trae; si
+    // no, se le pregunta al cliente aqui mismo). Se detectan del texto crudo
+    // (core/contact-extract.js) y SOLO se guardan en el perfil si el cliente
+    // toca "Guardar" -- nunca automatico/silencioso (el CV sigue siendo efimero,
+    // esto es un paso EXPLICITO aparte). Ver sql/007_contact_info.sql.
+    const MINI_INPUT = "w-full rounded-lg bg-slate-800 border border-slate-700 px-2.5 py-2 text-slate-100 text-sm " +
+      "focus:outline focus:outline-2 focus:outline-emerald-500";
+    const emailField = el("input", { type: "email", maxlength: "160", autocomplete: "off", class: MINI_INPUT, placeholder: "tu@correo.com" });
+    const phoneField = el("input", { type: "tel", maxlength: "40", autocomplete: "off", class: MINI_INPUT, placeholder: "+52 55 1234 5678" });
+    const addressField = el("input", { type: "text", maxlength: "160", autocomplete: "off", class: MINI_INPUT, placeholder: "Calle, colonia, ciudad..." });
+    const contactStatus = el("p", { class: "text-xs text-slate-500 min-h-[1rem]", role: "status" }, "");
+
+    function miniField(label, input) {
+      return el("label", { class: "block" }, el("span", { class: "text-xs text-slate-400" }, label), el("div", { class: "mt-1" }, input));
+    }
+
+    /** Lee el texto actual del CV y prellena los 3 campos con lo que encuentre. */
+    function detectContact() {
+      const info = extractContactInfo(cvInput.value);
+      if (info.email) emailField.value = info.email;
+      if (info.phone) phoneField.value = info.phone;
+      if (info.address) addressField.value = info.address;
+      contactStatus.textContent = hasAnyContactInfo(info)
+        ? "Detectado desde tu CV. Revisa y completa lo que falte antes de guardar."
+        : "No encontre datos de contacto en el texto. Completalos a mano si quieres guardarlos.";
+    }
+
+    const detectBtn = el("button", { type: "button",
+      class: "text-xs font-semibold text-emerald-300 hover:text-emerald-200 underline underline-offset-2",
+      onclick: detectContact }, "Detectar desde mi CV");
+
+    const saveContactBtn = el("button", { type: "button",
+      class: "px-3 py-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 text-emerald-200 text-sm font-semibold hover:bg-emerald-500/20",
+      onclick: async () => {
+        if (!user?.id) { contactStatus.textContent = "Inicia sesion para guardar tus datos."; return; }
+        const r = await updateStudentProfile(user.id, {
+          email: emailField.value.trim() || null,
+          phone: phoneField.value.trim() || null,
+          address: addressField.value.trim() || null,
+        });
+        contactStatus.textContent = r.ok ? "Guardado en tu perfil \u2713" : (r.error || "No pude guardar. Intenta de nuevo.");
+      } }, "Guardar en mi perfil");
+
+    const contactBox = el("div", { class: "rounded-2xl bg-slate-800/40 border border-slate-700 p-4 space-y-3" },
+      el("div", { class: "flex items-start justify-between gap-3 flex-wrap" },
+        el("div", {},
+          el("p", { class: "font-bold text-slate-100 text-sm" }, "Datos de contacto"),
+          el("p", { class: "text-xs text-slate-400 mt-0.5" },
+            "Tu CV casi siempre ya los trae. Los detectamos por ti; si confirmas, quedan en tu perfil para que un reclutador o soporte te ubique.")),
+        detectBtn),
+      el("div", { class: "grid sm:grid-cols-3 gap-2" },
+        miniField("Correo", emailField), miniField("Telefono", phoneField), miniField("Direccion", addressField)),
+      el("div", { class: "flex items-center gap-3" }, saveContactBtn, contactStatus));
+
     const fileInput = el("input", { type: "file", accept: ".pdf,.docx,.txt,.md", class: "sr-only",
       onchange: async (e) => {
         const file = e.target.files && e.target.files[0];
@@ -340,6 +401,7 @@ export async function renderCvCoach(container, user) {
           const text = await extractTextFromFile(file);
           cvInput.value = text;
           fileStatus.textContent = "Listo: " + file.name + " (" + text.length + " caracteres). Revisa el texto abajo.";
+          detectContact(); // CV ya cargado -> ya se puede intentar prellenar contacto solo.
         } catch (err) {
           fileStatus.textContent = "";
           status.textContent = err.message || "No pude leer el archivo.";
@@ -390,6 +452,7 @@ export async function renderCvCoach(container, user) {
       privacyNote(),
       el("div", { class: "flex flex-wrap items-center gap-3" }, uploadLabel, fileStatus),
       el("label", { class: "block" }, el("span", { class: "text-sm font-semibold text-slate-300" }, "Tu CV (texto)"), el("div", { class: "mt-1" }, cvInput)),
+      contactBox,
       el("label", { class: "block" }, el("span", { class: "text-sm font-semibold text-slate-300" }, "Puesto al que aplicas"), el("div", { class: "mt-1" }, jobInput)),
       el("label", { class: "block" }, el("span", { class: "text-sm font-semibold text-slate-300" }, "Skills requeridas por la vacante"), el("div", { class: "mt-1" }, skillsInput)),
       genBtn, status, out));

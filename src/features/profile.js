@@ -101,6 +101,14 @@ function identityCard(name, profile, user) {
   if (profile.country) chips.push(chip(profile.country));
   if (mot) chips.push(chip(`${mot.emoji} ${mot.label}`));
 
+  // Contacto (correo/telefono/direccion): opcional, lo que el alumno haya
+  // confirmado al subir su CV (ver features/cv-coach.js) o cargado a mano en
+  // /perfil/editar. Sin chips extra si no hay nada -- no molestar con vacio.
+  const contactChips = [];
+  if (profile.email) contactChips.push(chip(`\u2709\ufe0f ${profile.email}`));
+  if (profile.phone) contactChips.push(chip(`\uD83D\uDCDE ${profile.phone}`));
+  if (profile.address) contactChips.push(chip(`\uD83D\uDCCD ${profile.address}`));
+
   return el("section", { class: PANEL + " overflow-hidden p-0" },
     el("div", { class: `relative h-24 bg-gradient-to-r ${accent.grad} overflow-hidden` },
       el("div", { class: "absolute -top-1/2 -left-8 w-1/2 h-[200%] bg-white/25 blur-2xl opacity-60", "aria-hidden": "true" }),
@@ -117,6 +125,7 @@ function identityCard(name, profile, user) {
       profile.bio ? el("p", { class: "mt-4 text-slate-300" }, profile.bio)
         : el("p", { class: "mt-4 text-slate-500 italic" }, "Aun no tienes bio. Cuentanos algo de ti!"),
       chips.length ? el("div", { class: "mt-3 flex flex-wrap gap-2" }, ...chips) : null,
+      contactChips.length ? el("div", { class: "mt-2 flex flex-wrap gap-2" }, ...contactChips) : null,
       memberSince ? el("p", { class: "mt-3 text-xs text-slate-500" }, `Miembro desde ${memberSince}`) : null));
 }
 

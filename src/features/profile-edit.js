@@ -22,6 +22,13 @@ export async function renderProfileEdit(container, user) {
   const nativeLang = el("input", { class: INPUT, type: "text", value: profile.native_language || "", "aria-label": "Idioma nativo" });
   const country = el("input", { class: INPUT, type: "text", value: profile.country || "", "aria-label": "Pais" });
 
+  // Datos de CONTACTO (correo/telefono/direccion). Antes solo se pedian al
+  // subir el CV (ver features/cv-coach.js); aqui el alumno los puede ver y
+  // ajustar en cualquier momento, sin depender de volver a subir el CV.
+  const email = el("input", { class: INPUT, type: "email", value: profile.email || "", "aria-label": "Correo de contacto" });
+  const phone = el("input", { class: INPUT, type: "tel", value: profile.phone || "", "aria-label": "Telefono" });
+  const address = el("input", { class: INPUT, type: "text", value: profile.address || "", "aria-label": "Direccion" });
+
   let reason = profile.goal_reason || "";
   const reasonBtns = MOTIVATIONS.map((m) => {
     const b = el("button", { type: "button",
@@ -49,6 +56,9 @@ export async function renderProfileEdit(container, user) {
       bio: bio.value.trim() || null,
       native_language: nativeLang.value.trim() || null,
       country: country.value.trim() || null,
+      email: email.value.trim() || null,
+      phone: phone.value.trim() || null,
+      address: address.value.trim() || null,
       goal_reason: reason || null,
       daily_goal: Number(dailyGoal.value) || 1,
       target_level: targetLevel.value || null,
@@ -66,6 +76,13 @@ export async function renderProfileEdit(container, user) {
       field("Bio", bio),
       field("Idioma nativo", nativeLang),
       field("Pais", country)),
+
+    el("section", { class: PANEL + " mt-6" },
+      el("h2", { class: "font-bold" }, "Datos de contacto"),
+      el("p", { class: "text-xs text-slate-500 mt-1" }, "Para que un reclutador o el soporte te puedan ubicar. Opcional."),
+      field("Correo de contacto", email),
+      field("Telefono", phone),
+      field("Direccion", address)),
 
     el("section", { class: PANEL + " mt-6" },
       el("h2", { class: "font-bold" }, "Mis metas"),
