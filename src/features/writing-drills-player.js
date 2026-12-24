@@ -15,8 +15,14 @@ import { teacherFace } from "../ui/bymax-mascot.js";
 import { normAnswer } from "../data/writing-drills.js";
 import { makeResumeKey, saveProgress, loadProgress, clearProgress, resumeCard } from "../ui/resume.js";
 
-const OK_CLS = "border-emerald-400 bg-emerald-500/25 text-emerald-100";
-const BAD_CLS = "border-rose-400 bg-rose-500/25 text-rose-100";
+// Clases de OPCION y de ESTADO, pensadas para los dos temas. El texto usa
+// text-slate-* (el tema claro lo invierte solo) y el estado se marca con un
+// ANILLO (ring), que no pelea con el borde. Borde slate-500 = 3:1 o mas sobre
+// fondo claro y oscuro (WCAG 2.2 AA para bordes de componentes).
+const OPTION_CLS = "border-2 border-slate-500 bg-white/5 text-slate-200 hover:bg-white/10 transition";
+const SEL_CLS = "ring-2 ring-indigo-400 bg-indigo-500/25";
+const OK_CLS = "ring-2 ring-emerald-500 bg-emerald-500/25 text-slate-100";
+const BAD_CLS = "ring-2 ring-rose-500 bg-rose-500/25 text-slate-100";
 
 /**
  * Abre un modal que corre una baraja de drills.
@@ -63,7 +69,7 @@ export function openDrillDeck({ title, subtitle, drills = [], onFinish, resumeKe
     setProgress();
     saveProgress(rkey, { idx, correct }); // autosave (solo si hay resumeKey)
     const drill = deck[idx];
-    const ctrl = renderDrill(drill, () => { correct += 1; }, next);
+    const ctrl = renderDrill(drill, () => { correct += 1; }, next, lang);
     body.replaceChildren(
       el("p", { class: "text-xs text-slate-500 mb-2" }, `Ejercicio ${idx + 1} de ${deck.length}`),
       ctrl.node);
@@ -119,30 +125,30 @@ function nextBtn(label, onclick) {
   }, label || "Siguiente");
 }
 
-function renderDrill(drill, onCorrect, advance) {
+function renderDrill(drill, onCorrect, advance, lang) {
   switch (drill.kind) {
-    case "match": return renderMatch(drill, onCorrect, advance);
-    case "order": return renderOrder(drill, onCorrect, advance);
+    case "match": return renderMatch(drill, onCorrect, advance, lang);
+    case "order": return renderOrder(drill, onCorrect, advance, lang);
     case "fix":
-    case "recall": return renderText(drill, onCorrect, advance);
-    default: return renderPick(drill, onCorrect, advance);
+    case "recall": return renderText(drill, onCorrect, advance, lang);
+    default: return renderPick(drill, onCorrect, advance, lang);
   }
 }
 
 /** PICK: elige una opcion. Marca verde/rojo, pronuncia el modelo al acertar. */
-function renderPick(drill, onCorrect, advance) {
+function renderPick(drill, onCorrect, advance, lang) {
   let selected = null;
   let done = false;
   const feedback = el("div");
   const btns = drill.choices.map((text) => {
     const b = el("button", {
       type: "button",
-      class: "block w-full text-left px-4 py-3 rounded-xl border border-white/10 bg-white/5 text-slate-200 mt-2 hover:bg-white/10 transition",
+      class: "block w-full text-left px-4 py-3 rounded-xl mt-2 " + OPTION_CLS,
       onclick: () => {
         if (done) return;
         selected = text;
-        btns.forEach((x) => x.classList.remove("border-indigo-400", "bg-indigo-500/25"));
-        b.classList.add("border-indigo-400", "bg-indigo-500/25");
+        btns.forEach((x) => x.classList.remove("ring-2", "ring-indigo-400", "bg-indigo-500/25"));
+        b.classList.add("ring-2", "ring-indigo-400", "bg-indigo-500/25");
       },
     }, text);
     return b;
@@ -172,7 +178,7 @@ function renderPick(drill, onCorrect, advance) {
 }
 
 /** FIX / RECALL: escribe la frase correcta. Compara tolerante (mayus/puntuacion). */
-function renderText(drill, onCorrect, advance) {
+function renderText(drill, onCorrect, advance, lang) {
   let done = false;
   const feedback = el("div");
   const input = el("textarea", {
@@ -210,19 +216,18 @@ function renderText(drill, onCorrect, advance) {
  * oracion; tocas una ya puesta y vuelve al banco. Comprobar se habilita cuando
  * estan todas. Cada palabra es UN boton (asi las repetidas no se confunden).
  */
-function renderOrder(drill, onCorrect, advance) {
+function renderOrder(drill, onCorrect, advance, lang) {
   let done = false;
   const picked = []; // items en el orden elegido
   const feedback = el("div");
-  const CHIP = "px-3 py-2 rounded-lg border border-white/15 bg-white/5 text-slate-100 font-medium " +
-    "hover:bg-white/10 transition focus:outline focus:outline-2 focus:outline-indigo-400";
-  const CHIP_ON = "px-3 py-2 rounded-lg border border-indigo-400 bg-indigo-500/25 text-indigo-50 font-medium " +
-    "hover:bg-indigo-500/35 transition focus:outline focus:outline-2 focus:outline-indigo-300";
+  const CHIP = "px-3 py-2 rounded-lg font-medium " + OPTION_CLS + " focus:outline focus:outline-2 focus:outline-indigo-400";
+  const CHIP_ON = "px-3 py-2 rounded-lg font-medium text-slate-100 " + SEL_CLS +
+    " focus:outline focus:outline-2 focus:outline-indigo-300";
 
   const items = drill.words.map((w) => ({ w, bankChip: null, lineChip: null }));
   const bank = el("div", { class: "mt-3 flex flex-wrap gap-2", "aria-label": "Palabras para ordenar" });
   const line = el("div", {
-    class: "mt-4 min-h-[3.5rem] flex flex-wrap gap-2 p-3 rounded-xl border-2 border-dashed border-indigo-400/50 bg-indigo-500/10",
+    class: "mt-4 min-h-[3.5rem] flex flex-wrap gap-2 p-3 rounded-xl border-2 border-dashed border-slate-500 bg-indigo-500/10",
     "aria-label": "Tu oraci\u00f3n",
   });
   const check = nextBtn("Comprobar", onCheck);
@@ -278,7 +283,7 @@ function renderOrder(drill, onCorrect, advance) {
 
 /** MATCH: dos columnas; tocas una ficha y su pareja. Verde = acierto, rojo = falla.
  * Se autoavanza al emparejar todas (estilo Duolingo). */
-function renderMatch(drill, onCorrect, advance) {
+function renderMatch(drill, onCorrect, advance, lang) {
   const pairs = drill.pairs;
   const total = pairs.length;
   let matched = 0;
@@ -287,7 +292,8 @@ function renderMatch(drill, onCorrect, advance) {
   let scored = false;
 
   const shuffle = (a) => a.map((x) => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map((z) => z[1]);
-  const TILE = "w-full px-3 py-3 rounded-xl border border-white/15 bg-white/5 text-slate-100 text-center font-medium hover:bg-white/10 transition focus:outline focus:outline-2 focus:outline-indigo-400";
+  const TILE = "w-full px-3 py-3 rounded-xl text-center font-medium " + OPTION_CLS +
+    " focus:outline focus:outline-2 focus:outline-indigo-400";
 
   const feedback = el("div");
   function tile(text, side, i) {
@@ -299,16 +305,16 @@ function renderMatch(drill, onCorrect, advance) {
   const leftTiles = pairs.map((p, i) => tile(p.left, "L", i));
   const rightTiles = shuffle(pairs.map((p, i) => ({ t: p.right, i }))).map((o) => tile(o.t, "R", o.i));
 
-  function clearSel() { if (sel) { sel.classList.remove("border-indigo-400", "bg-indigo-500/25"); sel = null; } }
+  function clearSel() { if (sel) { sel.classList.remove("ring-2", "ring-indigo-400", "bg-indigo-500/25"); sel = null; } }
 
   function tap(b) {
     if (busy || b._done) return;
-    if (!sel) { sel = b; b.classList.add("border-indigo-400", "bg-indigo-500/25"); return; }
+    if (!sel) { sel = b; b.classList.add("ring-2", "ring-indigo-400", "bg-indigo-500/25"); return; }
     if (sel === b) { clearSel(); return; }
-    if (sel._side === b._side) { clearSel(); sel = b; b.classList.add("border-indigo-400", "bg-indigo-500/25"); return; }
+    if (sel._side === b._side) { clearSel(); sel = b; b.classList.add("ring-2", "ring-indigo-400", "bg-indigo-500/25"); return; }
     const ok = sel._i === b._i;
     if (ok) {
-      [sel, b].forEach((n) => { n._done = true; n.disabled = true; n.classList.remove("border-indigo-400", "bg-indigo-500/25"); n.className += " " + OK_CLS; });
+      [sel, b].forEach((n) => { n._done = true; n.disabled = true; n.classList.remove("ring-2", "ring-indigo-400", "bg-indigo-500/25"); n.className += " " + OK_CLS; });
       speakMono(pairs[b._i].left, lang, { rate: 0.9 });
       clearSel();
       matched += 1;
