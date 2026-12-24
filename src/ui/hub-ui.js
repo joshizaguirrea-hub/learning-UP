@@ -30,8 +30,8 @@ const ARROW_LEFT =
 export const CARD_INK = "#020617"; // slate-950, tinta casi negra del borde/sombra
 export function cardFrame({ hover = true } = {}) {
   return (
-    `border-[3px] border-[${CARD_INK}] shadow-[5px_5px_0_${CARD_INK}] ` +
-    (hover ? `transition duration-300 ease-out hover:-translate-y-1.5 hover:shadow-[8px_8px_0_${CARD_INK}] ` : "")
+    `border-4 border-[${CARD_INK}] shadow-[6px_6px_0_${CARD_INK}] ` +
+    (hover ? `transition duration-300 ease-out hover:-translate-y-1.5 hover:shadow-[9px_9px_0_${CARD_INK}] ` : "")
   );
 }
 /** Marco "apagado" para tarjetas BLOQUEADAS/inertes: borde mas fino, sin
@@ -204,6 +204,7 @@ export function activityCard({ href, onClick, grad, icon, watermark, avatarSrc, 
  * @param {function} [p.onClick]
  * @param {string} p.grad - gradiente Tailwind
  * @param {string} p.icon - icono (insignia a la izquierda)
+ * @param {string} [p.watermark] - icono grande decorativo del borde derecho (default: p.icon)
  * @param {string} p.title
  * @param {string} p.subtitle
  * @param {string} [p.cta] - texto de la pastilla de accion (default "Empezar")
@@ -211,11 +212,22 @@ export function activityCard({ href, onClick, grad, icon, watermark, avatarSrc, 
  * @param {boolean} [p.locked] - inerte: candado, sin onClick/href
  * @param {string} [p.ariaLabel]
  */
-export function activityBanner({ href, onClick, grad, icon, title, subtitle, cta = "Empezar", done, locked, ariaLabel } = {}) {
+export function activityBanner({ href, onClick, grad, icon, watermark, title, subtitle, cta = "Empezar", done, locked, ariaLabel } = {}) {
   const isLocked = locked || (!href && !onClick);
   const layers = [
     el("div", { class: `absolute inset-0 bg-gradient-to-r ${grad}`, "aria-hidden": "true" }),
     el("div", { class: "absolute -top-1/2 -left-10 w-1/2 h-[200%] bg-white/20 blur-2xl opacity-60", "aria-hidden": "true" }),
+    // Ilustracion GRANDE en el borde derecho (pedido de Joshua: "una imagen
+    // generica... en un borde, justo como en Fit Match"). En vez de una foto
+    // de stock (riesgo de licencia + depende de internet + rompe el modo
+    // offline de la PWA), se usa el MISMO icono de la competencia pero grande
+    // y rotado, como marca de agua -- gratis, consistente en las 6 tarjetas,
+    // y funciona sin red (mismo patron que activityCard, ver watermark ahi).
+    el("span", {
+      class: "absolute -right-3 -top-6 w-28 h-28 sm:w-36 sm:h-36 text-white/20 " +
+        "group-hover:text-white/30 group-hover:scale-110 transition duration-300 rotate-[-12deg] pointer-events-none",
+      "aria-hidden": "true", html: watermark || icon,
+    }),
     el("div", { class: "card-sheen absolute inset-0", "aria-hidden": "true" }),
     el("div", {
       class: "relative h-full px-4 sm:px-6 flex items-center gap-3 sm:gap-4" + (isLocked ? " opacity-70" : ""),
@@ -238,7 +250,7 @@ export function activityBanner({ href, onClick, grad, icon, title, subtitle, cta
   ];
 
   const cls =
-    "group relative w-full overflow-hidden rounded-2xl sm:rounded-3xl h-20 sm:h-24 " +
+    "group relative w-full overflow-hidden rounded-2xl sm:rounded-3xl h-24 sm:h-28 " +
     (isLocked ? cardFrameLocked() + " cursor-not-allowed " : cardFrame()) +
     "focus:outline focus:outline-2 focus:outline-white/70";
 
