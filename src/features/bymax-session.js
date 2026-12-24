@@ -35,8 +35,11 @@ import { attachResizableSplit, trackVisualViewport } from "../ui/resizable-split
 const TOPIC_MAX = 700;
 
 /** Burbuja de mensaje (alumno o Bymax). `who="sys"` = aviso centrado de la app.
- * `theme` decide el color (ver ui/session-theme.js); default = look de siempre. */
-function bubble(text, who, theme) {
+ * `theme` decide el color (ver ui/session-theme.js); default = look de siempre.
+ * `big` = sesion a PANTALLA COMPLETA (ver `fullscreen` en openBymaxSession):
+ * burbujas mas espaciosas y con letra mas grande -- el "lienzo" que pidio
+ * Joshua para que las clases se sientan amplias, no un modal apretado. */
+function bubble(text, who, theme, big) {
   if (who === "sys") {
     return el("div", { class: "flex justify-center" },
       el("div", {
@@ -47,8 +50,10 @@ function bubble(text, who, theme) {
   const mine = who === "me";
   return el("div", { class: "flex " + (mine ? "justify-end" : "justify-start") },
     el("div", {
-      class: "max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed whitespace-pre-line " +
-        (mine ? theme.bubbleMe : theme.bubbleBot),
+      class: (big
+        ? "max-w-[75%] rounded-2xl px-5 py-3.5 text-base leading-relaxed"
+        : "max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed") +
+        " whitespace-pre-line " + (mine ? theme.bubbleMe : theme.bubbleBot),
     }, text));
 }
 
@@ -69,6 +74,11 @@ function bubble(text, who, theme) {
  * @param {HTMLElement} [cfg.sidebar] - si viene, la sesion se abre a PANTALLA
  *   COMPLETA con este panel a la derecha (chat a la izquierda) en vez del
  *   modal centrado de siempre. Pensado para features/grammar-sidebar.js.
+ * @param {boolean} [cfg.fullscreen] - PANTALLA COMPLETA sin panel lateral (a
+ *   diferencia de cfg.sidebar, que TAMBIEN la activa): un lienzo amplio con
+ *   burbujas y letra mas grandes, para clases que no necesitan guia a la
+ *   derecha pero si mas espacio que el modal chico (pedido de Joshua: "un
+ *   lienzo mas grande y bonito" para los ejercicios de Writing).
  * @param {(term:string, translation?:string) => void} [cfg.onVocabTaught] -
  *   se llama cada vez que la IA ensena una palabra NUEVA (protocolo "VOCAB:",
  *   ver worker/bymax-worker.js). Pensado para que features/grammar-sidebar.js
@@ -76,6 +86,14 @@ function bubble(text, who, theme) {
  */
 export function openBymaxSession(cfg) {
   const { mode = "conversation", topic = "general", level = "B1" } = cfg || {};
+  // PANTALLA COMPLETA: con panel lateral (cfg.sidebar, ej. Gramatica, ver
+  // features/skill-class.js) O sin el (cfg.fullscreen, ej. Writing) -- ambas
+  // formas usan el mismo "traje" amplio (ver `card`/`overlay` mas abajo) y las
+  // burbujas mas grandes (ver bubble(), parametro `big`). Se calcula ARRIBA
+  // de todo porque push()/turn() (mas abajo) ya necesitan saberlo para pintar
+  // las burbujas del tamano correcto desde el primer mensaje.
+  const hasSidebar = !!cfg?.sidebar;
+  const fullscreen = hasSidebar || cfg?.fullscreen === true;
   // Tema visual (ver ui/session-theme.js). Sin cfg.theme -> look de siempre,
   // identico en Conversacion/Entrevistas/las demas competencias. Solo cambia
   // cuando quien abre la sesion (ej. features/skill-class.js para Gramatica)
@@ -249,8 +267,9 @@ export function openBymaxSession(cfg) {
     type: "text", maxlength: "800", autocomplete: "off",
     placeholder,
     disabled: bymaxAiEnabled ? undefined : "true",
-    class: "flex-1 rounded-xl bg-slate-800 border border-slate-700 px-4 py-3 text-slate-100 " +
-      "focus:outline focus:outline-2 focus:outline-emerald-500 disabled:opacity-50",
+    class: "flex-1 rounded-xl bg-slate-800 border border-slate-700 text-slate-100 " +
+      (fullscreen ? "px-5 py-3.5 text-base" : "px-4 py-3") +
+      " focus:outline focus:outline-2 focus:outline-emerald-500 disabled:opacity-50",
   });
 
   const sendBtn = el("button", {
@@ -262,7 +281,7 @@ export function openBymaxSession(cfg) {
   }, "\u27A4");
 
   function push(text, who) {
-    log.append(bubble(text, who, theme));
+    log.append(bubble(text, who, theme, fullscreen));
     log.scrollTop = log.scrollHeight;
   }
 
@@ -313,7 +332,7 @@ export function openBymaxSession(cfg) {
     }
 
     const row = el("div", { class: "flex items-start gap-2 justify-start" },
-      bubble(say || text, "bot", theme),
+      bubble(say || text, "bot", theme, fullscreen),
       el("button", {
         type: "button",
         class: "shrink-0 mt-1 inline-flex items-center justify-center w-8 h-8 rounded-full text-emerald-300 hover:bg-emerald-500/20",
@@ -359,7 +378,7 @@ export function openBymaxSession(cfg) {
     if (show) push(q, "me");
     busy = true;
     sendBtn.disabled = true;
-    const thinking = bubble(name + " is thinking...", "bot", theme);
+    const thinking = bubble(name + " is thinking...", "bot", theme, fullscreen);
     log.append(thinking);
     log.scrollTop = log.scrollHeight;
     bymaxEmote("think"); // la mascota se pone pensativa mientras carga
@@ -539,7 +558,13 @@ export function openBymaxSession(cfg) {
   }
 
   const teacherSlot = el("div", { class: "shrink-0" });
-  teacher = mountTeacher(teacherSlot, { size: "md", role: cfg?.role || "course" });
+  teacher = mountTeacher(teacherSlot, {
+    size: fullscreen ? "lg" : "md", role: cfg?.role || "course",
+    // stageClass: tamano del CANVAS 3D (modo humano, el default) -- opts.size
+    // de arriba solo aplica al fallback robot SVG; sin esto, el profe humano
+    // se quedaba chico aunque el resto del lienzo creciera.
+    stageClass: fullscreen ? "w-24 h-28" : undefined,
+  });
 
   // Encabezado: banner con degradado (tema "grammar", ver ui/session-theme.js)
   // o la fila plana de siempre (DEFAULT) -- mismo contenido, distinto "traje".
@@ -552,16 +577,9 @@ export function openBymaxSession(cfg) {
   },
     teacherSlot,
     el("div", { class: "flex-1 min-w-0" },
-      el("p", { class: theme.headerTitle }, title),
-      el("p", { class: theme.headerSubtitle }, subtitle)),
+      el("p", { class: theme.headerTitle + (fullscreen ? " text-lg sm:text-xl" : "") }, title),
+      el("p", { class: theme.headerSubtitle + (fullscreen ? " text-sm" : "") }, subtitle)),
     closeBtn);
-
-  // PANTALLA COMPLETA + PANEL LATERAL (ej. features/skill-class.js para
-  // Gramatica, ver features/grammar-sidebar.js): quien abre la sesion manda
-  // cfg.sidebar (un nodo DOM ya armado) y aqui se acomoda a la derecha del
-  // chat, en vez del modal centrado de siempre. Sin cfg.sidebar -> CERO
-  // cambio (modal clasico), para Conversacion/Entrevistas/las demas competencias.
-  const hasSidebar = !!cfg?.sidebar;
 
   // Boton "Volver" (pedido de Joshua): en pantalla completa ya no hay un
   // backdrop oscuro insinuando "hay algo detras" como en el modal chico, asi
@@ -569,17 +587,26 @@ export function openBymaxSession(cfg) {
   // verbos (ver features/bonus.js). Mismo destino que la X: cerrar la sesion
   // (vuelve a la unidad de donde salio). Solo en pantalla completa -- el
   // modal clasico ya tiene su X de siempre, no hace falta duplicar ahi.
-  const backBtn = hasSidebar ? el("button", {
+  const backBtn = fullscreen ? el("button", {
     type: "button",
     class: "block text-sm text-indigo-300 hover:text-indigo-200 font-semibold mb-2 " +
       "focus:outline focus:outline-2 focus:outline-indigo-400 rounded",
     onclick: close,
   }, "\u2190 Volver") : null;
 
+  // TRES formatos de "lienzo" (pedido de Joshua: "lienzo mas grande y bonito,
+  // espacioso"):
+  //   1) hasSidebar -> pantalla completa CON panel lateral (Gramatica).
+  //   2) fullscreen sin sidebar -> pantalla completa SIN panel, chat centrado
+  //      y ancho (Writing y cualquier otra clase que pida cfg.fullscreen).
+  //   3) ninguno -> modal chico de siempre (Conversacion/Entrevistas/etc).
   const card = el("div", {
     class: (hasSidebar
       ? "robot-pop flex-1 min-h-0 min-w-0 " + theme.card + " rounded-none lg:rounded-2xl lg:m-3 p-4 sm:p-6 flex flex-col"
-      : "robot-pop max-w-lg w-full " + theme.card + " rounded-2xl p-4 sm:p-6 flex flex-col max-h-[92dvh] min-h-0") +
+      : fullscreen
+        ? "robot-pop w-full max-w-3xl min-h-0 " + theme.card + " rounded-none sm:rounded-3xl p-4 sm:p-6 lg:p-8 flex flex-col " +
+          "h-[100dvh] sm:h-auto sm:max-h-[88dvh]"
+        : "robot-pop max-w-lg w-full " + theme.card + " rounded-2xl p-4 sm:p-6 flex flex-col max-h-[92dvh] min-h-0") +
       (theme.card.includes("shadow") ? "" : " shadow-2xl"), // DEFAULT no trae sombra propia -> la de siempre
     role: "dialog", "aria-label": cfg?.ariaLabel || ("Sesion con " + name), "aria-modal": "true",
   },
@@ -620,16 +647,20 @@ export function openBymaxSession(cfg) {
   const overlay = hasSidebar
     ? el("div", { class: "fixed inset-x-0 top-0 h-[100dvh] z-50 bg-slate-950 grammar-split overflow-hidden" },
         card, split.hHandle, split.vHandle, sidebarAside)
-    : el("div", {
-        class: "fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-4",
-        onclick: (e) => { if (e.target === overlay) close(); },
-      }, card);
+    : fullscreen
+      ? el("div", { class: "fixed inset-0 z-50 bg-slate-950 flex items-stretch sm:items-center justify-center sm:p-6 overflow-y-auto" }, card)
+      : el("div", {
+          class: "fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-4",
+          onclick: (e) => { if (e.target === overlay) close(); },
+        }, card);
   if (hasSidebar) split.applyInitial(); // primer pintado, ya con los limites de ESTA pantalla
 
   // TECLADO MOVIL (pedido de Joshua: "el teclado tapa casi toda la pantalla,
-  // que se ajusten los margenes solos"). Logica generica (sin nada de Bymax/
-  // chat) en ui/resizable-split.js -- aqui solo se conecta.
-  if (hasSidebar) vvCleanup = trackVisualViewport(overlay, { kbOpenClass: "grammar-split-kb-open" });
+  // que se ajusten los margenes solos"). Aplica a CUALQUIER pantalla completa
+  // (con o sin sidebar) -- Writing tiene el MISMO problema del teclado que
+  // Gramatica apenas se le dio su propio lienzo. Logica generica (sin nada de
+  // Bymax/chat) en ui/resizable-split.js -- aqui solo se conecta.
+  if (fullscreen) vvCleanup = trackVisualViewport(overlay, { kbOpenClass: "grammar-split-kb-open" });
 
   document.body.append(overlay);
   if (bymaxAiEnabled) input.focus();

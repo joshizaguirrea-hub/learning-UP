@@ -194,6 +194,7 @@ export function openWriting(unit, opts = {}) {
       endSubtitle: item.label,
       onFinish,
       finishGoal: 3,
+      fullscreen: true, // lienzo amplio (pedido de Joshua): nada de modal chico para escribir
       title: name + " \u00b7 Writing: " + item.label,
       subtitle: title + " \u00b7 escribe y " + name + " te corrige \u00b7 nivel " + level,
       placeholder: "Escribe tu respuesta aqui...",
