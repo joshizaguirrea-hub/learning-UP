@@ -8,12 +8,14 @@
  *      al catalogo generico), ahora es la accion PRINCIPAL: un click, cero
  *      decisiones, cumple de verdad "sin miedo a la hoja en blanco".
  *   2) Tu progreso en Writing (puntaje, ver core/writing-score.js).
- *   3) Practica rapida (<details>, colapsada): 5 drills deterministas,
- *      offline, autocorregidos -- buen calentamiento, no el plato principal.
+ *   3) Practica rapida (<details>, colapsada): drills deterministas que NO estan
+ *      ya en el grupo 1 (asociar, trampa, caza-errores), offline y autocorregidos.
  *   4) Dictado (<details>, colapsada): escucha y escribe.
- *   5) Con Megan (guiado por IA): 5 familias de ejercicios en <details>, solo
+ *   5) Con Megan (guiado por IA): familias de ejercicios en <details>, solo
  *      la mas avanzada que el alumno ya maneja se abre sola; el resto se
  *      explora si se quiere, sin abrumar con ~20 botones de una.
+ *   El grupo 1 mezcla: ejercicios deterministas (con `drill`, interfaz propia
+ *   por tipo, sin IA) y ejercicios de produccion libre (con `instr`, por chat).
  *
  * Cada tipo de la seccion 5 abre una sesion con Bymax donde el da UNA consigna,
  * espera el texto del alumno y lo corrige (lineas TIP:). El idioma de la guia
@@ -56,16 +58,17 @@ const GROUPS = [
     note: "Base gramatical y vocabulario sin la presion de la hoja en blanco.",
     min: "A1", color: "from-sky-500 to-blue-600",
     items: [
-      { label: "Completar espacios", desc: "Rellena huecos con conectores, tiempos o vocabulario.",
-        instr: "Fill-in-the-blanks: give a short sentence or mini-paragraph with 3-5 blanks; the student types the missing words." },
-      { label: "Reordenar oraciones", desc: "Ordena palabras desordenadas en una frase correcta.",
-        instr: "Sentence reordering: give 4-8 scrambled words; the student writes the correct sentence." },
+      // Los ejercicios con `drill` NO usan IA: son el generador determinista de
+      // data/writing-drills.js con SU interfaz (hueco con opciones, banco de
+      // palabras, reconstruccion). Correccion exacta, al instante, sin red.
+      { label: "Completar espacios", desc: "Elige la palabra que falta en cada oraci\u00f3n.", drill: "completar" },
+      { label: "Reordenar oraciones", desc: "Arma la oraci\u00f3n tocando las palabras en orden.", drill: "reordenar" },
+      // Estos SI necesitan produccion libre -> Megan por chat (lienzo enriquecido).
       { label: "Transformar oraciones", desc: "Reescribe cambiando la estructura, mismo significado.",
         instr: "Sentence transformation: give a sentence and a target change (active/passive, synonym, tense); student rewrites it." },
       { label: "Unir oraciones", desc: "Combina dos frases con because, although, however...",
         instr: "Sentence joining: give two simple sentences; the student combines them using a suitable connector." },
-      { label: "Traducir frases", desc: "Traduce oraciones breves para fijar estructuras.",
-        instr: "Translation: give a short Spanish sentence; the student translates it into the target language (or vice versa)." },
+      { label: "Traducir frases", desc: "Reconstruye en ingl\u00e9s una frase del espa\u00f1ol.", drill: "traduccion" },
       { label: "Escalera de oraciones", desc: "De 1 palabra a un mini-p\u00e1rrafo, paso a paso.",
         instr: "Sentence ladder scaffold: advance ONE rung per turn using the unit vocabulary -> (1) ask for ONE word, (2) a short phrase with it, (3) a full sentence, (4) combine two sentences with a connector (because/although/however), (5) a 2-3 sentence mini-paragraph. Praise and correct softly at each rung." },
     ],
@@ -127,6 +130,10 @@ const GROUPS = [
     ],
   },
 ];
+
+/** Ids de los drills que ya viven en el grupo guiado -> no se repiten en Practica rapida. */
+const GUIDED_DRILL_IDS = new Set(GROUPS.flatMap((g) => g.items.map((i) => i.drill)).filter(Boolean));
+const drillById = (id) => DRILL_TYPES.find((t) => t.id === id);
 
 /**
  * Abre el hub de escritura para una unidad.
@@ -215,6 +222,10 @@ export function openWriting(unit, opts = {}) {
     if (isAtLeast(level, g.min) && cefrRank(g.min) > bestRank) { bestRank = cefrRank(g.min); recommendedGroupIdx = i; }
   });
 
+  // Un ejercicio determinista solo aparece si la unidad tiene contenido para
+  // generarlo (ej. "Reordenar" necesita oraciones de 4-9 palabras en la gramatica).
+  const itemAvailable = (item) => !item.drill || drillById(item.drill).gen(unit).length > 0;
+
   const list = el("div", { class: "mt-2 space-y-3" }, ...GROUPS.map((g, i) => {
     const rec = isAtLeast(level, g.min);
     return el("details", { class: "group/det rounded-xl bg-slate-800/40 border border-slate-700 overflow-hidden", open: i === recommendedGroupIdx ? "" : null },
@@ -224,21 +235,23 @@ export function openWriting(unit, opts = {}) {
         rec ? el("span", { class: "text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-200" }, "Ideal para tu nivel") : null),
       el("div", { class: "px-3 pb-3" },
         el("p", { class: "text-xs text-slate-400 mb-2" }, g.note),
-        el("div", { class: "grid sm:grid-cols-2 gap-2" }, ...g.items.map((item) =>
+        el("div", { class: "grid sm:grid-cols-2 gap-2" }, ...g.items.filter(itemAvailable).map((item) =>
           el("button", {
             type: "button",
             class: `text-left rounded-xl p-3 bg-gradient-to-br ${g.color} text-white shadow ` +
               "hover:brightness-110 focus:outline focus:outline-2 focus:outline-white/80 transition",
-            onclick: () => launch(item),
+            onclick: () => (item.drill ? launchDrills(drillById(item.drill)) : launch(item)),
             "aria-label": "Ejercicio: " + item.label,
           },
             el("p", { class: "font-semibold text-sm" }, item.label),
+            item.drill ? el("span", { class: "inline-block mt-1 text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded-full" }, "\u26A1 Sin IA \u00b7 al instante") : null,
             el("p", { class: "text-xs text-white/85 mt-0.5 leading-snug" }, item.desc))))));
   }));
 
   // NIVEL 1-2: practica DETERMINISTA (arriba, acceso rapido). Solo muestra los
-  // tipos con contenido disponible (algunos dependen de grammar.mistakes).
+  // tipos con contenido disponible y que NO estan ya en el grupo guiado.
   const available = DRILL_TYPES
+    .filter((t) => !GUIDED_DRILL_IDS.has(t.id))
     .map((t) => ({ t, count: t.gen(unit).length }))
     .filter((x) => x.count);
   const drillsSection = available.length ? el("details", { class: "group/det mt-4 rounded-xl bg-slate-800/40 border border-slate-700 overflow-hidden" },

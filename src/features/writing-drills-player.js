@@ -113,7 +113,8 @@ function feedbackLine(ok, explain) {
 function nextBtn(label, onclick) {
   return el("button", {
     type: "button",
-    class: "ml-auto px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-semibold hover:bg-indigo-500 focus:outline focus:outline-2 focus:outline-white/70",
+    class: "ml-auto px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-semibold hover:bg-indigo-500 " +
+      "disabled:opacity-40 disabled:cursor-not-allowed focus:outline focus:outline-2 focus:outline-white/70",
     onclick,
   }, label || "Siguiente");
 }
@@ -121,6 +122,7 @@ function nextBtn(label, onclick) {
 function renderDrill(drill, onCorrect, advance) {
   switch (drill.kind) {
     case "match": return renderMatch(drill, onCorrect, advance);
+    case "order": return renderOrder(drill, onCorrect, advance);
     case "fix":
     case "recall": return renderText(drill, onCorrect, advance);
     default: return renderPick(drill, onCorrect, advance);
@@ -200,6 +202,77 @@ function renderText(drill, onCorrect, advance) {
     el("p", { class: "font-medium text-slate-100 text-lg mt-1" }, drill.prompt),
     drill.promptEs ? el("p", { class: "text-sm text-slate-400 mt-1" }, drill.promptEs) : null,
     input, feedback);
+  return { node, footer: [check] };
+}
+
+/**
+ * ORDER: banco de palabras sueltas. Tocas una palabra y pasa a la linea de tu
+ * oracion; tocas una ya puesta y vuelve al banco. Comprobar se habilita cuando
+ * estan todas. Cada palabra es UN boton (asi las repetidas no se confunden).
+ */
+function renderOrder(drill, onCorrect, advance) {
+  let done = false;
+  const picked = []; // items en el orden elegido
+  const feedback = el("div");
+  const CHIP = "px-3 py-2 rounded-lg border border-white/15 bg-white/5 text-slate-100 font-medium " +
+    "hover:bg-white/10 transition focus:outline focus:outline-2 focus:outline-indigo-400";
+  const CHIP_ON = "px-3 py-2 rounded-lg border border-indigo-400 bg-indigo-500/25 text-indigo-50 font-medium " +
+    "hover:bg-indigo-500/35 transition focus:outline focus:outline-2 focus:outline-indigo-300";
+
+  const items = drill.words.map((w) => ({ w, bankChip: null, lineChip: null }));
+  const bank = el("div", { class: "mt-3 flex flex-wrap gap-2", "aria-label": "Palabras para ordenar" });
+  const line = el("div", {
+    class: "mt-4 min-h-[3.5rem] flex flex-wrap gap-2 p-3 rounded-xl border-2 border-dashed border-indigo-400/50 bg-indigo-500/10",
+    "aria-label": "Tu oraci\u00f3n",
+  });
+  const check = nextBtn("Comprobar", onCheck);
+
+  function pick(it) {
+    if (done || it.lineChip) return;
+    it.lineChip = el("button", {
+      type: "button", class: CHIP_ON, "aria-label": "Quitar " + it.w,
+      onclick: () => unpick(it),
+    }, it.w);
+    picked.push(it);
+    refresh();
+  }
+
+  function unpick(it) {
+    if (done) return;
+    picked.splice(picked.indexOf(it), 1);
+    it.lineChip = null;
+    refresh();
+  }
+
+  function refresh() {
+    items.forEach((it) => {
+      if (!it.bankChip) it.bankChip = el("button", { type: "button", class: CHIP, onclick: () => pick(it) }, it.w);
+    });
+    bank.replaceChildren(...items.filter((it) => !it.lineChip).map((it) => it.bankChip));
+    line.replaceChildren(...picked.map((it) => it.lineChip));
+    check.disabled = done || picked.length !== items.length;
+  }
+
+  function onCheck() {
+    if (done || picked.length !== items.length) return;
+    done = true;
+    const ok = normAnswer(picked.map((it) => it.w).join(" ")) === normAnswer(drill.answer);
+    if (ok) onCorrect();
+    picked.forEach((it) => {
+      it.lineChip.disabled = true;
+      it.lineChip.className = CHIP + " " + (ok ? OK_CLS : BAD_CLS);
+    });
+    bank.replaceChildren();
+    if (ok && drill.say) speakMono(drill.say, lang, { rate: 0.9 });
+    feedback.replaceChildren(feedbackLine(ok, drill.explain));
+    check.replaceWith(nextBtn(undefined, advance));
+  }
+
+  refresh();
+  const node = el("div", {},
+    el("p", { class: "font-medium text-slate-100 text-lg" }, drill.prompt),
+    drill.promptEs ? el("p", { class: "text-sm text-slate-400 mt-1" }, drill.promptEs) : null,
+    line, bank, feedback);
   return { node, footer: [check] };
 }
 

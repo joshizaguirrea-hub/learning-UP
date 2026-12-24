@@ -51,6 +51,18 @@ function usableVocab(unit) {
   return (unit?.vocab || []).filter((v) => v.term && v.translation);
 }
 
+/** Pares {en, es} de los ejemplos de gramatica de la unidad (traduccion ya escrita). */
+function unitExamplePairs(unit) {
+  const items = [];
+  for (const g of unitGrammars(unit)) {
+    const tr = (g.explain && g.explain.tr) || [];
+    (g.examples || []).forEach((en, i) => {
+      if (en && tr[i]) items.push({ en, es: tr[i] });
+    });
+  }
+  return items;
+}
+
 /**
  * COMPLETAR: toma el ejemplo en ingles de una palabra del vocab, borra la palabra
  * y ofrece un banco (respuesta + 3 distractores del MISMO tema = trampas ricas).
@@ -136,16 +148,7 @@ export function genCazaErrores(unit, n = 6) {
  * gramatica + su explain.tr (traducciones ya escritas en la unidad).
  */
 export function genTraduccion(unit, n = 6) {
-  const items = [];
-  for (const g of unitGrammars(unit)) {
-    const ex = g.examples || [];
-    const tr = (g.explain && g.explain.tr) || [];
-    ex.forEach((en, i) => {
-      const es = tr[i];
-      if (en && es) items.push({ en, es });
-    });
-  }
-  // Respaldo: usa el vocab (ejemplo EN) si la gramatica no trajo traducciones.
+  const items = unitExamplePairs(unit);
   if (items.length < 2) return [];
   return pickN(items, n).map((it) => ({
     kind: "recall",
@@ -157,9 +160,41 @@ export function genTraduccion(unit, n = 6) {
   }));
 }
 
+/** Baraja las palabras cuidando que NO quede igual a la oracion original. */
+function scrambled(words) {
+  for (let tries = 0; tries < 10; tries += 1) {
+    const mixed = shuffle(words);
+    if (mixed.join(" ") !== words.join(" ")) return mixed;
+  }
+  return words;
+}
+
+/**
+ * REORDENAR: toma un ejemplo REAL de la gramatica de la unidad (oraciones de 4 a
+ * 9 palabras), lo desarma y el alumno vuelve a armarlo. Sin IA: el orden correcto
+ * ya esta escrito en la unidad, asi que la correccion es exacta.
+ */
+export function genReordenar(unit, n = 6) {
+  const pairs = unitExamplePairs(unit).filter((p) => {
+    const size = p.en.split(/\s+/).length;
+    return size >= 4 && size <= 9;
+  });
+  if (pairs.length < 2) return [];
+  return pickN(pairs, n).map((p) => ({
+    kind: "order",
+    prompt: "Ordena las palabras para formar una oraci\u00f3n correcta:",
+    promptEs: `Significa: "${p.es}"`,
+    words: scrambled(p.en.split(/\s+/)),
+    answer: p.en,
+    explain: `Correcto: "${p.en}".`,
+    say: p.en,
+  }));
+}
+
 /** Etiquetas + generador de cada tipo determinista (para armar el hub sin repetir). */
 export const DRILL_TYPES = [
   { id: "completar", label: "Completar la oraci\u00f3n", desc: "Rellena el hueco con la palabra correcta (ojo con las trampas).", gen: genCompletar },
+  { id: "reordenar", label: "Reordenar oraciones", desc: "Arma la oraci\u00f3n tocando las palabras en orden.", gen: genReordenar },
   { id: "asociar", label: "Asociar", desc: "Empareja cada palabra con su significado.", gen: genAsociar },
   { id: "trampa", label: "Oraciones con trampa", desc: "Detecta cu\u00e1l oraci\u00f3n es la correcta.", gen: genTrampa },
   { id: "caza", label: "Caza-errores", desc: "Encuentra el error y reescribe la frase.", gen: genCazaErrores },
