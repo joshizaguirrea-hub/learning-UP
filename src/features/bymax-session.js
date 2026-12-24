@@ -94,6 +94,13 @@ export function openBymaxSession(cfg) {
   // las burbujas del tamano correcto desde el primer mensaje.
   const hasSidebar = !!cfg?.sidebar;
   const fullscreen = hasSidebar || cfg?.fullscreen === true;
+  // CANVAS ENRIQUECIDO (pedido de Joshua: "Completar espacios debe ser
+  // distinto, estructura mejor, visualmente"): solo en pantalla completa SIN
+  // sidebar (hoy, Writing) -- Gramatica ya tiene su propio panel lateral y no
+  // se toca. Pinta la CONSIGNA actual de Megan en una tarjeta fija arriba (no
+  // una burbuja mas perdida en el chat) y cambia el input de una linea a un
+  // textarea de verdad (una carta o un ensayo no entra en una linea).
+  const richCanvas = fullscreen && !hasSidebar;
   // Tema visual (ver ui/session-theme.js). Sin cfg.theme -> look de siempre,
   // identico en Conversacion/Entrevistas/las demas competencias. Solo cambia
   // cuando quien abre la sesion (ej. features/skill-class.js para Gramatica)
@@ -263,11 +270,16 @@ export function openBymaxSession(cfg) {
 
   const log = el("div", { class: "flex flex-col gap-2.5 px-1 py-2" });
 
-  const input = el("input", {
-    type: "text", maxlength: "800", autocomplete: "off",
+  // richCanvas: TEXTAREA de verdad (una carta o un ensayo no entra en una
+  // linea), Enter manda y Shift+Enter hace salto de linea (ver keydown mas
+  // abajo). Sesiones chicas siguen con el <input> de una linea de siempre.
+  const input = el(richCanvas ? "textarea" : "input", {
+    ...(richCanvas ? { rows: "3" } : { type: "text" }),
+    maxlength: "800", autocomplete: "off",
     placeholder,
     disabled: bymaxAiEnabled ? undefined : "true",
     class: "flex-1 rounded-xl bg-slate-800 border border-slate-700 text-slate-100 " +
+      (richCanvas ? "resize-y" : "") + " " +
       (fullscreen ? "px-5 py-3.5 text-base" : "px-4 py-3") +
       " focus:outline focus:outline-2 focus:outline-emerald-500 disabled:opacity-50",
   });
@@ -283,6 +295,22 @@ export function openBymaxSession(cfg) {
   function push(text, who) {
     log.append(bubble(text, who, theme, fullscreen));
     log.scrollTop = log.scrollHeight;
+  }
+
+  // TARJETA DE CONSIGNA (solo richCanvas): la ULTIMA instruccion real de Megan
+  // (la parte "say", ver splitSayTip mas abajo -- sin TIPs ni VOCAB, eso sigue
+  // en el chat) fija arriba del todo, bien grande, para que el alumno sepa SIN
+  // buscar que es lo que tiene que escribir AHORA. El historial completo sigue
+  // abajo, sin recortar nada -- esto es un RESALTADO, no un reemplazo.
+  const taskSlot = richCanvas ? el("div", {
+    class: "rounded-2xl border-2 border-emerald-500/30 bg-emerald-500/5 p-4 sm:p-5 mb-3 shrink-0",
+    "aria-live": "polite", "aria-label": "Tu consigna actual",
+  }) : null;
+  function updateTaskCard(text) {
+    if (!taskSlot) return;
+    taskSlot.replaceChildren(
+      el("p", { class: "text-[10px] font-black uppercase tracking-widest text-emerald-300 mb-1.5" }, "Tu consigna"),
+      el("p", { class: "text-slate-100 text-base sm:text-lg leading-relaxed whitespace-pre-line" }, text));
   }
 
   /**
@@ -311,6 +339,7 @@ export function openBymaxSession(cfg) {
   function pushBot(text) {
     const { say, tips, vocabs } = splitSayTip(text);
     const speakText = say || text;
+    updateTaskCard(speakText); // tarjeta fija arriba (ver nota en su definicion)
 
     // MODO LISTENING (videollamada): sin texto, solo indicador de audio + repetir.
     if (hideBotText) {
@@ -453,7 +482,12 @@ export function openBymaxSession(cfg) {
     send(q, true);
   };
   sendBtn.onclick = ask;
-  input.addEventListener("keydown", (e) => { if (e.key === "Enter") ask(); });
+  input.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter") return;
+    if (richCanvas && e.shiftKey) return; // Shift+Enter = salto de linea (textarea)
+    e.preventDefault();
+    ask();
+  });
 
   // --- MICROFONO (speech-to-text): habla en ingles y se transcribe -----------
   const MIC_IDLE = "shrink-0 grid place-items-center w-12 rounded-xl bg-slate-800 border border-slate-700 " +
@@ -612,13 +646,15 @@ export function openBymaxSession(cfg) {
   },
     backBtn,
     headerRow,
+    taskSlot,
 
     el("div", { class: "mt-3 border-t border-slate-800 pt-2 flex-1 min-h-0 overflow-y-auto" }, log),
 
     el("div", { class: "mt-2 flex justify-between gap-2" },
       finishBtn || el("span"),
       el("div", { class: "flex gap-2" }, vocabBtn || el("span"), helpBtn)),
-    el("div", { class: "mt-2 flex gap-2" }, ...(speechSupported() ? [micBtn] : []), input, sendBtn));
+    el("div", { class: "mt-2 flex gap-2" }, ...(speechSupported() ? [micBtn] : []), input, sendBtn),
+    richCanvas ? el("p", { class: "mt-1 text-[11px] text-slate-500" }, "Enter env\u00eda \u00b7 Shift+Enter hace un salto de l\u00ednea") : null);
 
   // Modal clasico (centrado, con backdrop) o pantalla completa con panel
   // lateral de referencia -- ver nota de `hasSidebar` arriba.
