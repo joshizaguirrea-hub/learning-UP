@@ -16,7 +16,8 @@ import { mountTeacher } from "../ui/teacher-presenter.js";
 import { bymaxEmote } from "../ui/avatars.js";
 import { speakSmart, robotChirp } from "../ui/speech.js";
 import { cancelCloud } from "../ui/cloud-tts.js";
-import { speechSupported, createDictation } from "../ui/mic.js";
+import { speechSupported } from "../ui/mic.js";
+import { createLiveMic } from "../ui/live-mic.js";
 import { ICONS } from "../ui/icons.js";
 import { micCode, languageName } from "../data/languages.js";
 import { openVocabHelp } from "./vocab-help.js";
@@ -199,7 +200,7 @@ export function openBymaxSession(cfg) {
   let vvCleanup = null; // limpieza del VisualViewport (teclado movil) -- se arma mas abajo, ya con `overlay`
 
   const close = () => {
-    generateNotebook(); dictation?.abort(); stopAudio(); teacher?.dispose();
+    generateNotebook(); liveMic?.close(); stopAudio(); teacher?.dispose();
     split?.destroy(); // limpia los listeners de resize/orientacion del panel ajustable (si los hubo)
     vvCleanup?.();     // limpia los listeners del VisualViewport (teclado), si los hubo
     overlay.remove();
@@ -512,7 +513,7 @@ export function openBymaxSession(cfg) {
   const MIC_LIVE = "shrink-0 grid place-items-center w-12 rounded-xl bg-red-500 text-white " +
     "animate-pulse focus:outline focus:outline-2 focus:outline-red-300";
   let listening = false;
-  let dictation = null;
+  let liveMic = null;
   const micBtn = el("button", {
     type: "button",
     disabled: bymaxAiEnabled ? undefined : "true",
@@ -527,43 +528,35 @@ export function openBymaxSession(cfg) {
     input.placeholder = on ? ("Escuchando... habla en " + langLabel) : placeholder;
   }
 
+  // Microfono EN VIVO (ui/live-mic.js): se abre al tocarlo y NO se corta en
+  // la primera pausa natural -- junta lo que dices y cierra el turno con un
+  // silencio real (~1.2s). Antes usaba una dictation de una sola toma que
+  // Chrome cortaba de golpe ("se corta rapido", reportado por un alumno real).
   function startMic() {
     if (busy) return;
     stopAudio(); // que el microfono NO capture la voz de Bymax
-    if (!dictation) {
-      dictation = createDictation({
+    if (!liveMic) {
+      liveMic = createLiveMic({
         lang: micLang,
-        onStart: () => setMic(true),
-        onInterim: (t) => { input.value = t; },
-        onFinal: (t) => { input.value = t; },
-        onEnd: (finalText) => {
+        onOpen: () => setMic(true),
+        onPartial: (t) => { input.value = t; },
+        onTurn: (text) => {
           setMic(false);
-          const q = outgoing(finalText || input.value);
-          if (q) { input.value = ""; send(q, true); }  // envia solo al terminar de hablar
-          else push("No te escuche. Toca el microfono y habla en " + langLabel + " (fuerte y claro). Si no aparece nada, revisa el permiso del microfono.", "bot");
+          const q = outgoing(text);
+          if (q) { input.value = ""; send(q, true); }
         },
-        onError: (code) => {
+        onBlocked: () => {
           setMic(false);
-          const MSG = {
-            "not-allowed": "No tengo permiso para el microfono. Tocalo en el candado de la barra de direcciones (Chrome) y permite el microfono.",
-            "service-not-allowed": "El navegador bloqueo el microfono. Permitelo en el candado de la barra de direcciones.",
-            "no-speech": "No escuche nada. Toca el microfono y habla enseguida, fuerte y claro.",
-            "audio-capture": "No encuentro un microfono. Conecta o habilita uno y vuelve a intentar.",
-            "language-not-supported": "Tu navegador no reconoce voz en " + langLabel + ". Usa Chrome de escritorio, o escribe tu respuesta.",
-            "network": "Fallo de red en el reconocimiento de voz. Revisa tu conexion e intenta de nuevo.",
-            "aborted": "",
-          };
-          const m = code in MSG ? MSG[code] : ("No pude usar el microfono (" + code + "). Puedes escribir tu respuesta.");
-          if (m) push(m, "bot");
+          push("No tengo permiso para el microfono. Tocalo en el candado de la barra de direcciones (Chrome) y permite el microfono.", "bot");
         },
       });
     }
-    dictation.start();
+    liveMic.open();
   }
 
   micBtn.onclick = () => {
     if (!bymaxAiEnabled) return;
-    if (listening) dictation?.stop();
+    if (listening) { liveMic?.close(); setMic(false); }
     else startMic();
   };
 
