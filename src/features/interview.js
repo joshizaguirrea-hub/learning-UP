@@ -153,7 +153,7 @@ export function openInterview(opts = {}) {
 
     roleInput.addEventListener("keydown", (e) => { if (e.key === "Enter") companyInput.focus(); });
 
-    body.replaceChildren(el("div", { class: "w-full max-w-lg mx-auto pt-4" },
+    body.replaceChildren(el("div", { class: "w-full pt-4" },
       el("p", { class: "text-sm text-slate-400" },
         "Cu\u00e9ntame a qu\u00e9 puesto aspiras. " + name + " har\u00e1 de reclutador senior y te entrevistar\u00e1 en ingl\u00e9s, en serio y a la medida del puesto y la empresa."),
       el("label", { class: "block mt-4 text-xs uppercase tracking-wide text-slate-500 mb-1" }, "Puesto"),
