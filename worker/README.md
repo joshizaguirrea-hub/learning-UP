@@ -121,6 +121,46 @@ duro de verdad, la pieza correcta son los **Durable Objects**.
 
 ---
 
+## Paso 3.8 — Activar "Busca empleo" (JSearch, opcional)
+
+Le da a la pestana Trabajo un buscador real de vacantes (Google for Jobs via
+JSearch) + el match contra tu CV. Mientras no hagas este paso, la pantalla
+"Busca empleo" muestra un aviso amable y el resto de la app sigue igual.
+
+### 1) Sacar tu API key de JSearch (gratis, ~3 min)
+
+1. Entra a **https://rapidapi.com** y crea una cuenta (gratis).
+2. Busca **"JSearch"** en el marketplace (lo publica `letscrape`).
+3. En la pagina de JSearch, clic **Subscribe** y elige el plan **Basic (Free)**
+   (unas 200 peticiones/mes, de sobra para empezar).
+4. En la pestana **"Endpoints"** de JSearch, en el panel derecho ("Code
+   Snippets") veras tu header `X-RapidAPI-Key: xxxxxxxx...`. Copia ese valor.
+   **Guardalo, NO lo pegues en el repo ni en el chat.**
+
+### 2) Meter la key como "secret" en tu Worker (igual que el Paso 3)
+
+1. En tu Worker: **Settings** -> **Variables and Secrets**.
+2. **Add** -> tipo **Secret**:
+   - Name: `RAPIDAPI_KEY`
+   - Value: la key que copiaste de RapidAPI.
+3. **Deploy / Save**.
+4. Pide a Horus que pegue la version actualizada de `bymax-worker.js` (ya trae
+   el endpoint `/jobs`) en **Edit code** -> **Deploy**, si todavia no lo hiciste.
+
+Listo: la pestana "Busca empleo" ya puede buscar vacantes reales y calcular el
+match contra tu CV (esto ultimo usa el mismo cupo de IA del Paso 3.7, no gasta
+aparte).
+
+### Limitacion conocida
+
+El plan Basic de JSearch tiene un tope mensual de peticiones (no diario). Si se
+agota, `/jobs` responde un error claro ("saturado hoy, intenta manana") en vez
+de romper la app. No hay cache de resultados todavia (cada busqueda nueva gasta
+cuota) -- si el uso real lo justifica, se puede agregar despues con el mismo
+patron de `AUDIO_KV` (ver Paso 3.6).
+
+---
+
 ## Paso 4 — Copiar la URL del Worker
 
 En la pagina del Worker veras una URL tipo:

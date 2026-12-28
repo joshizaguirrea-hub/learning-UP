@@ -17,7 +17,7 @@ export async function renderJob(container) {
       icon: ICONS.briefcase, grad: "from-emerald-500 via-teal-600 to-teal-800",
       title: "Prepara tu entrevista laboral", subtitle: "Simulacro con IA y tu CV en ingles",
     }),
-    el("div", { class: "grid grid-cols-2 gap-3 sm:gap-4" },
+    el("div", { class: "grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4" },
       hubCard({
         href: "#/coach", grad: accentGrad("speak"), icon: ICONS.briefcase,
         title: "Coach de Habla", subtitle: "Simula la entrevista con IA y sube tu Speaking Score", badge: "TOP",
@@ -25,6 +25,10 @@ export async function renderJob(container) {
       hubCard({
         href: "#/cv", grad: accentGrad("story"), icon: ICONS.book,
         title: "CV Coach con IA", subtitle: "Resumen, logros con metricas, ATS... 10 modos", badge: "NUEVO",
+      }),
+      hubCard({
+        href: "#/buscar-empleo", grad: "from-teal-400 via-emerald-500 to-emerald-700", icon: ICONS.target,
+        title: "Busca empleo", subtitle: "Vacantes reales + match contra tu CV", badge: "NUEVO",
       }))));
   focusMainHeading(container);
 }

@@ -82,6 +82,34 @@ REGLAS (OBLIGATORIAS):
 - PROHIBIDO el Spanglish: no mezcles ingles y espanol dentro de una misma linea.
   El CV en ingles; las notas en espanol, separadas.`;
 
+// Modo JOB-MATCH: compara una vacante contra el CV/perfil del candidato y
+// devuelve un veredicto en un formato FIJO y parseable (ver core/job-match.js
+// en el cliente). Nunca inventa habilidades que el candidato no menciono.
+const JOB_MATCH_PROMPT = `Eres un reclutador senior y honesto que ayuda a un
+hispanohablante a decidir si le conviene postular a una vacante, dentro de la
+app "Learning UP". Te dan la DESCRIPCION DE LA VACANTE y el CV/perfil del
+candidato (pegado tal cual, puede venir en espanol o ingles).
+
+REGLAS (OBLIGATORIAS):
+- Responde SIEMPRE en ESPANOL, SIEMPRE con EXACTAMENTE este formato, una
+  etiqueta por linea, sin markdown ni asteriscos:
+MATCH: <numero 0-100>%
+NIVEL: <Junior|Semi-senior|Senior|Gerencial, el que mejor calce con el candidato>
+CUMPLES:
+- <habilidad o requisito que el candidato SI tiene, segun su CV>
+- <otra, hasta 5>
+TE FALTA:
+- <habilidad o requisito de la vacante que el candidato NO menciona>
+- <otra, hasta 5>
+VEREDICTO: <Postula ya|Postula con ajustes|No es tu momento todavia>
+CONSEJO: <1-2 frases concretas y accionables>
+- No inventes habilidades que el candidato no menciono en su CV: si el CV no
+  dice algo, va en "TE FALTA", nunca en "CUMPLES".
+- Si falta informacion clave del candidato (ej. no pego CV), dilo en CONSEJO y
+  baja el MATCH en vez de asumir datos.
+- Se directo y honesto: el objetivo es que el candidato no pierda tiempo
+  postulando a algo que no le calza, o que postule con confianza si si le calza.`;
+
 // Modo CONVERSACION: Bymax es un companero de charla en INGLES, guiado por tema
 // y nivel MCER. Inmersion real con ayuda en espanol si el alumno se traba.
 const CONVERSATION_PROMPT = `Eres "{TEACHER}", un companero de conversacion en INGLES dentro de
@@ -958,7 +986,8 @@ async function handleChat(request, env, origin, economico) {
   // Gemini Flash, y cuesta centimos. El tope sigue existiendo para que nadie
   // mande un libro entero.
   const esCv = String(body.topic || "").trim().toLowerCase() === "cv";
-  const TOPE_PREGUNTA = esCv ? 24000 : 800;
+  const esJobMatch = body.mode === "job-match";
+  const TOPE_PREGUNTA = (esCv || esJobMatch) ? 24000 : 800;
 
   const question = String(body.question || "").slice(0, TOPE_PREGUNTA).trim();
   const context = String(body.context || "").slice(0, 600).trim();
@@ -982,6 +1011,7 @@ async function handleChat(request, env, origin, economico) {
   const targetName = TARGET_NAMES[targetLang] || "English";
   // CV: prompt dedicado (reclutador, sin saludos) aunque el mode sea "chat".
   const isCv = topic === "cv";
+  const isJobMatch = body.mode === "job-match";
   // "PROFUNDIZAR" (vocab-class.js / bonus.js, mismo flag que ya usamos para la
   // excepcion de idioma): pide 3 ejemplos COMPLETOS con estructura+regla cada
   // uno, mas nota gramatical, mas conjugacion -- es, de lejos, el pedido mas
@@ -997,6 +1027,7 @@ async function handleChat(request, env, origin, economico) {
     : isClass ? CLASS_PROMPT
     : isAssistant ? ASSISTANT_PROMPT
     : isConversation ? CONVERSATION_PROMPT
+    : isJobMatch ? JOB_MATCH_PROMPT
     : isCv ? CV_PROMPT
     : SYSTEM_PROMPT;
 
@@ -1271,6 +1302,76 @@ async function handleChat(request, env, origin, economico) {
   return json({ answer, brain: "gemini" }, 200, origin);
 }
 
+// ---------------------------------------------------------------------------
+// BUSCA EMPLEO (opcional): proxy a JSearch (agregador de Google for Jobs via
+// RapidAPI) para que la API key nunca viaje al navegador. Ver worker/README.md
+// "Busca empleo" para como sacar la key gratis y pegarla como secret.
+// Mientras falte RAPIDAPI_KEY, el endpoint responde un error claro (NO rompe
+// el resto de la app): la pestana "Busca empleo" lo muestra como aviso amable.
+// ---------------------------------------------------------------------------
+async function handleJobSearch(request, env, origin) {
+  if (!env.RAPIDAPI_KEY) {
+    return json({ error: "Falta configurar la busqueda de empleos (RAPIDAPI_KEY). Ver worker/README.md." }, 503, origin);
+  }
+  let body;
+  try { body = await request.json(); }
+  catch { return json({ error: "JSON invalido." }, 400, origin); }
+
+  const role = String(body.role || "").slice(0, 120).trim();
+  if (!role) return json({ error: "Escribe el puesto que buscas." }, 400, origin);
+  const location = String(body.location || "").slice(0, 120).trim();
+  // modality: "remote" | "hybrid" | "onsite" | "" (cualquiera)
+  const modality = String(body.modality || "").toLowerCase();
+  const page = Math.max(1, Math.min(5, Number(body.page) || 1));
+
+  // JSearch combina el puesto + ubicacion en una sola query de texto libre.
+  let query = role;
+  if (location) query += " in " + location;
+  if (modality === "remote") query += " remote";
+
+  const qs = new URLSearchParams({
+    query, page: String(page), num_pages: "1",
+    ...(modality === "remote" ? { remote_jobs_only: "true" } : {}),
+  });
+
+  let res;
+  try {
+    res = await fetch("https://jsearch.p.rapidapi.com/search?" + qs.toString(), {
+      headers: {
+        "X-RapidAPI-Key": env.RAPIDAPI_KEY,
+        "X-RapidAPI-Host": "jsearch.p.rapidapi.com",
+      },
+    });
+  } catch (e) {
+    return json({ error: "No se pudo contactar al buscador de empleos." }, 502, origin);
+  }
+  if (res.status === 429) {
+    return json({ error: "El buscador de empleos esta saturado hoy. Intenta manana.", limite: true }, 429, origin);
+  }
+  if (!res.ok) {
+    const detail = await res.text().catch(() => "");
+    return json({ error: "El buscador de empleos respondio con error.", status: res.status, detail: detail.slice(0, 300) }, 502, origin);
+  }
+  const data = await res.json().catch(() => null);
+  const raw = Array.isArray(data?.data) ? data.data : [];
+
+  // Normalizado: solo lo que la UI necesita, defensivo ante campos faltantes
+  // (la forma exacta de la respuesta de JSearch puede variar por vacante).
+  const jobs = raw.slice(0, 20).map((j) => ({
+    id: j.job_id || "",
+    title: j.job_title || "(sin titulo)",
+    company: j.employer_name || "",
+    location: [j.job_city, j.job_country].filter(Boolean).join(", ") || (j.job_is_remote ? "Remoto" : ""),
+    isRemote: !!j.job_is_remote,
+    employmentType: j.job_employment_type || "",
+    postedAt: j.job_posted_at_datetime_utc || "",
+    applyLink: j.job_apply_link || "",
+    description: String(j.job_description || "").slice(0, 3000),
+  }));
+
+  return json({ jobs, brain: "jsearch" }, 200, origin);
+}
+
 export default {
   async fetch(request, env) {
     const allowed = env.ALLOWED_ORIGIN || "*";
@@ -1297,6 +1398,16 @@ export default {
     }
     if (env.ALLOWED_ORIGIN && origin && !origin.startsWith(env.ALLOWED_ORIGIN)) {
       return json({ error: "Origen no permitido." }, 403, origin);
+    }
+
+    // /jobs: busqueda de vacantes (JSearch). Gasto DISTINTO al cupo de IA de
+    // pago (no toca Gemini/OpenAI), asi que no pasa por controlarUso.
+    if (url.pathname === "/jobs") {
+      try {
+        return await handleJobSearch(request, env, origin);
+      } catch (e) {
+        return json({ error: "Error interno buscando empleos.", detail: String(e && e.message ? e.message : e).slice(0, 300) }, 500, origin);
+      }
     }
 
     // BLINDAJE: cualquier excepcion NO controlada se devuelve como JSON CON

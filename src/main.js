@@ -90,6 +90,7 @@ function setupRoutes() {
   on("/curso", () => requireAuth((u) => renderCourse(app, u)));
   on("/hablar", () => requireAuth((u) => renderSpeaking(app, u)));
   on("/trabajo", () => requireAuth(() => renderJob(app)));
+  on("/buscar-empleo", () => requireAuth(() => renderJobSearch(app)));
   on("/cv", () => requireAuth((u) => renderCvCoach(app, u)));
   on("/mas", () => requireAuth(() => renderMore(app)));
   on("/teacher", () => requireAuth((u) => renderTeacher(app, u)));

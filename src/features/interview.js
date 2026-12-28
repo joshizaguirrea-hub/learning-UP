@@ -26,6 +26,7 @@ import { recordInterview, setNextAppointment, downloadIcs, lastImprovements } fr
 import { buildFeedbackPrompt, parseFeedback, sectionBody } from "../core/feedback.js";
 import { buildFeedbackDashboard } from "./feedback-dashboard.js";
 import { openSpeakingAssistant } from "./speaking-assistant.js";
+import { choicePill, paintPills } from "../ui/pills.js";
 
 const MAX_TURNS = 12; // memoria: ultimos turnos que viajan al Worker
 
@@ -432,22 +433,6 @@ export function openInterview(opts = {}) {
 
 // --------------------------------------------------------------------------
 // Helpers
-// --------------------------------------------------------------------------
-
-/** Pill de eleccion (voz/texto) con estado on/off por data-on. */
-function choicePill(label, on, onClick) {
-  const b = el("button", { type: "button", class: "flex-1 px-3 py-2 rounded-xl border text-sm font-semibold transition", onclick: onClick }, label);
-  b.dataset.on = String(on);
-  return b;
-}
-function paintPills(pills) {
-  pills.forEach((p) => {
-    const on = p.dataset.on === "true";
-    p.className = "flex-1 px-3 py-2 rounded-xl border text-sm font-semibold transition " +
-      (on ? "bg-sky-500/20 border-sky-400 text-sky-200" : "bg-white/5 border-white/15 text-slate-300 hover:bg-white/10");
-  });
-}
-
 /** Formatea una fecha ISO a algo legible en espanol. */
 function fmtDate(iso) {
   try {

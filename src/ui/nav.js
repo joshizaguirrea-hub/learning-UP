@@ -25,7 +25,7 @@ export function setNavVisible(visible) {
 
 // Rutas "hijas" que resaltan una seccion del hub aunque su path difiera.
 const NAV_ALIASES = {
-  "/trabajo": ["/coach", "/cv"],
+  "/trabajo": ["/coach", "/cv", "/buscar-empleo"],
   "/curso": ["/bonus", "/unidad", "/leccion"],
   "/mas": ["/plan", "/profesores", "/calendario", "/chat", "/ajustes", "/perfil"],
 };
