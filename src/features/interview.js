@@ -250,6 +250,13 @@ export function openInterview(opts = {}) {
     }
 
     // --- Entrada por VOZ ---
+    // Modo en vivo (igual que voice-call.js): tras silencio o un error transitorio
+    // vuelve a escuchar sola. Solo se detiene si falta permiso del microfono.
+    let micBlocked = false;
+    function restartListen(delay) {
+      if (ended || paused || micBlocked) return;
+      setTimeout(() => { if (!ended && !paused && !micBlocked) listen(); }, delay);
+    }
     function listen() {
       if (ended || paused || waiting) return;
       stopAudio();
@@ -264,11 +271,16 @@ export function openInterview(opts = {}) {
             heard.textContent = "";
             if (ended || paused) return;
             if (q) turn(q, q);
-            else status.textContent = "No te escuch\u00e9 bien. Toca \u201cHablar\u201d para intentar.";
+            else { status.textContent = name + " te escucha... (sigue hablando)"; restartListen(400); }
           },
           onError: (code) => {
-            if (code === "not-allowed" || code === "service-not-allowed") status.textContent = "Da permiso al micr\u00f3fono y toca Hablar.";
-            else status.textContent = "Toca \u201cHablar\u201d para responder.";
+            if (ended || paused) return;
+            if (code === "not-allowed" || code === "service-not-allowed") {
+              micBlocked = true; // unico caso que corta: falta permiso del microfono
+              status.textContent = "Da permiso al micr\u00f3fono y toca Hablar.";
+            } else {
+              restartListen(600); // no-speech, aborted, network...: reintenta sola
+            }
           },
         });
       }
@@ -294,7 +306,7 @@ export function openInterview(opts = {}) {
       const talkBtn = el("button", {
         type: "button",
         class: "px-5 py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-500 text-white font-semibold hover:brightness-110 focus:outline focus:outline-2 focus:outline-sky-300",
-        onclick: () => { if (history.length) listen(); },
+        onclick: () => { micBlocked = false; if (history.length) listen(); },
       }, "\uD83C\uDF99\ufe0f Hablar");
       const pauseBtn = el("button", {
         type: "button",
