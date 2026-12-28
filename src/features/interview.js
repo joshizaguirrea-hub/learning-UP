@@ -16,7 +16,8 @@ import { bymaxEmote } from "../ui/avatars.js";
 import { speakBilingual } from "../ui/speech.js";
 import { cancelCloud, cloudSpeak } from "../ui/cloud-tts.js";
 import { mountTeacher } from "../ui/teacher-presenter.js";
-import { speechSupported, createDictation } from "../ui/mic.js";
+import { speechSupported } from "../ui/mic.js";
+import { createLiveMic } from "../ui/live-mic.js";
 import { askBymax } from "../services/bymax-ai.js";
 import { bymaxAiEnabled } from "../config/bymax.js";
 import { ICONS } from "../ui/icons.js";
@@ -40,11 +41,11 @@ export function openInterview(opts = {}) {
   const userId = opts.userId || "anon";
 
   let ended = false;
-  let dictation = null;
+  let mic = null; // micro en vivo: se crea al empezar la entrevista
   let teacher = null; // profe 3D ANIMADO del rol entrevista; se monta al iniciar
 
   const stopAudio = () => { cancelCloud(); teacher?.setTalking(false); if ("speechSynthesis" in window) window.speechSynthesis.cancel(); };
-  const close = () => { ended = true; dictation?.abort(); stopAudio(); teacher?.dispose(); overlay.remove(); };
+  const close = () => { ended = true; mic?.close(); stopAudio(); teacher?.dispose(); overlay.remove(); };
 
   const heading = el("p", { class: "font-bold text-sky-300" }, "Entrevista con " + name);
   // PANTALLA COMPLETA: la entrevista es inmersiva (avatar 3D grande). El header
@@ -249,42 +250,20 @@ export function openInterview(opts = {}) {
       });
     }
 
-    // --- Entrada por VOZ ---
-    // Modo en vivo (igual que voice-call.js): tras silencio o un error transitorio
-    // vuelve a escuchar sola. Solo se detiene si falta permiso del microfono.
-    let micBlocked = false;
-    function restartListen(delay) {
-      if (ended || paused || micBlocked) return;
-      setTimeout(() => { if (!ended && !paused && !micBlocked) listen(); }, delay);
-    }
+    // --- Entrada por VOZ: micro EN VIVO (ui/live-mic.js) ---
+    // Se abre solo cuando te toca hablar, junta tu turno y responde al verte
+    // callar. Sin botones entre turnos.
+    mic = createLiveMic({
+      lang: "en-US",
+      onOpen: () => { if (!waiting) status.textContent = "Te escucho... habla cuando quieras"; },
+      onPartial: (t) => { heard.textContent = t; },
+      onTurn: (q) => { heard.textContent = ""; if (!ended && !paused) turn(q, q); },
+      onBlocked: () => { status.textContent = "Da permiso al micr\u00f3fono y toca Hablar."; },
+    });
     function listen() {
       if (ended || paused || waiting) return;
       stopAudio();
-      if (!dictation) {
-        dictation = createDictation({
-          lang: "en-US",
-          onStart: () => { status.textContent = "Te escucho... responde en ingl\u00e9s"; },
-          onInterim: (t) => { heard.textContent = t; },
-          onFinal: (t) => { heard.textContent = t; },
-          onEnd: (finalText) => {
-            const q = (finalText || "").trim();
-            heard.textContent = "";
-            if (ended || paused) return;
-            if (q) turn(q, q);
-            else { status.textContent = name + " te escucha... (sigue hablando)"; restartListen(400); }
-          },
-          onError: (code) => {
-            if (ended || paused) return;
-            if (code === "not-allowed" || code === "service-not-allowed") {
-              micBlocked = true; // unico caso que corta: falta permiso del microfono
-              status.textContent = "Da permiso al micr\u00f3fono y toca Hablar.";
-            } else {
-              restartListen(600); // no-speech, aborted, network...: reintenta sola
-            }
-          },
-        });
-      }
-      try { dictation.start(); } catch { /* ignore */ }
+      mic.open();
     }
 
     // --- Controles ---
@@ -306,7 +285,7 @@ export function openInterview(opts = {}) {
       const talkBtn = el("button", {
         type: "button",
         class: "px-5 py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-500 text-white font-semibold hover:brightness-110 focus:outline focus:outline-2 focus:outline-sky-300",
-        onclick: () => { micBlocked = false; if (history.length) listen(); },
+        onclick: () => { if (history.length) listen(); },
       }, "\uD83C\uDF99\ufe0f Hablar");
       const pauseBtn = el("button", {
         type: "button",
@@ -314,7 +293,7 @@ export function openInterview(opts = {}) {
         onclick: () => {
           paused = !paused;
           pauseBtn.textContent = paused ? "Reanudar" : "Pausar";
-          if (paused) { dictation?.abort(); stopAudio(); status.textContent = "En pausa"; }
+          if (paused) { mic?.close(); stopAudio(); status.textContent = "En pausa"; }
           else listen();
         },
       }, "Pausar");
@@ -345,7 +324,7 @@ export function openInterview(opts = {}) {
 
     async function requestFeedback() {
       if (history.length < 2) { status.textContent = "Responde al menos una pregunta antes de terminar."; return; }
-      dictation?.abort(); stopAudio(); paused = true;
+      mic?.close(); stopAudio(); paused = true;
       renderFeedbackLoading();
       const { answer, error } = await askBymax({ mode: "interview", topic, level, question: buildFeedbackPrompt("interview"), history: history.slice(-MAX_TURNS), role: "interview" });
       if (ended) return;

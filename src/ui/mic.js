@@ -27,8 +27,9 @@ export function speechSupported() {
  * @param {function} [cb.onStart]   al empezar a escuchar
  * @param {function} [cb.onEnd]     (textoFinal) al terminar
  * @param {function} [cb.onError]   (codigo) si algo falla (ej. "not-allowed")
+ * @param {function} [cb.onResult]  ({final, interim}) foto completa de la sesion en cada resultado
  */
-export function createDictation({ lang = "en-US", continuous = false, onInterim, onFinal, onStart, onEnd, onError } = {}) {
+export function createDictation({ lang = "en-US", continuous = false, onInterim, onFinal, onStart, onEnd, onError, onResult } = {}) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) return null;
 
@@ -61,6 +62,7 @@ export function createDictation({ lang = "en-US", continuous = false, onInterim,
     interimText = interim;
     if (interim) onInterim?.(interim);
     if (finalText) onFinal?.(finalText.trim());
+    onResult?.({ final: finalText.trim(), interim: interim.trim() });
   };
 
   return {
