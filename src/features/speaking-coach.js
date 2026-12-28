@@ -160,7 +160,8 @@ function header() {
     el("h1", { class: "text-2xl sm:text-3xl font-extrabold" },
       el("span", { class: "bg-gradient-to-r from-sky-400 to-indigo-400 bg-clip-text text-transparent" }, "Coach de Habla")),
     el("p", { class: "mt-2 text-slate-400 max-w-xl mx-auto text-sm" },
-      "Aprende a HABLAR ingl\u00e9s sin miedo. Practica con la IA, sube tu Speaking Score y prep\u00e1rate para lo que de verdad importa."));
+      "Elige CUALQUIER puesto y empresa, activa preguntas trampa (debilidades, expectativa salarial, \u00bfpor qu\u00e9 t\u00fa?) y practica roleplay real. " +
+      "Habla con la IA, sube tu Speaking Score y prep\u00e1rate para lo que de verdad importa."));
 }
 
 function scoreCard(score) {
@@ -197,7 +198,7 @@ function interviewHero(level, userId) {
         el("span", { class: "w-12 h-12 rounded-xl bg-white/15 grid place-items-center text-white shrink-0", html: ICONS.briefcase }),
         el("div", {},
           el("p", { class: "text-white font-extrabold text-xl leading-tight" }, "Entrevista de trabajo con IA"),
-          el("p", { class: "text-white/85 text-sm mt-0.5" }, getTeacherName("interview") + " hace de reclutador. T\u00fa detallas el puesto; \u00e9l te entrevista en serio y te da feedback."))),
+          el("p", { class: "text-white/85 text-sm mt-0.5" }, getTeacherName("interview") + " hace de reclutador. Detalla el puesto y la empresa (o copia la descripcion de la vacante) y te entrevista en serio, con preguntas trampa si quieres, y feedback detallado al final."))),
       el("button", {
         type: "button",
         class: "mt-5 inline-flex items-center gap-2 bg-white text-indigo-700 font-bold px-6 py-3 rounded-xl hover:bg-indigo-50 focus:outline focus:outline-2 focus:outline-white",

@@ -47,7 +47,7 @@ export async function renderSpeaking(container, user) {
     activityCard({
       grad: accentGrad("speak"), icon: ICONS.mic, featured: true,
       avatarSrc: teacherPortraitSrc("speaking"),
-      title: "Habla con " + speakName, subtitle: speakName + " te pregunta que quieres practicar hoy: charla libre, ideas o reforzar un tema",
+      title: "Habla con " + speakName, subtitle: "Tema libre: pregunta cualquier regla gramatical, idioms, vocabulario especifico o lo que se te ocurra",
       cta: "Empezar",
       onClick: () => openSpeakingAssistant({ level, targetLang: currentLangCode(), userId: user.id }),
     }),

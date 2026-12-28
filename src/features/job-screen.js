@@ -20,7 +20,7 @@ export async function renderJob(container) {
     el("div", { class: "grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4" },
       hubCard({
         href: "#/coach", grad: accentGrad("speak"), icon: ICONS.briefcase,
-        title: "Coach de Habla", subtitle: "Simula la entrevista con IA y sube tu Speaking Score", badge: "TOP",
+        title: "Coach de Habla", subtitle: "Entrevista real para cualquier puesto y empresa, con preguntas trampa y feedback detallado", badge: "TOP",
       }),
       hubCard({
         href: "#/cv", grad: accentGrad("story"), icon: ICONS.book,
