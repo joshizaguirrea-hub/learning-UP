@@ -39,6 +39,7 @@ export function createDictation({ lang = "en-US", continuous = false, onInterim,
   rec.maxAlternatives = 1;
 
   let finalText = "";
+  let interimText = ""; // ultimo parcial: Chrome a veces cierra la sesion sin mandar final
   let manualStop = false;
 
   rec.onstart = () => onStart?.();
@@ -47,7 +48,8 @@ export function createDictation({ lang = "en-US", continuous = false, onInterim,
     // En modo continuo el navegador corta tras un silencio: reanudamos solo si
     // el usuario NO pidio parar -> el discurso completo queda en una toma.
     if (continuous && !manualStop) { try { rec.start(); } catch { /* ya activo */ } return; }
-    onEnd?.(finalText.trim());
+    // Si Chrome cerro sin resultado final, no tirar lo que se alcanzo a oir.
+    onEnd?.((finalText || interimText).trim());
   };
   rec.onresult = (e) => {
     let interim = "";
@@ -56,12 +58,13 @@ export function createDictation({ lang = "en-US", continuous = false, onInterim,
       if (e.results[i].isFinal) finalText += t + " ";
       else interim += t;
     }
+    interimText = interim;
     if (interim) onInterim?.(interim);
     if (finalText) onFinal?.(finalText.trim());
   };
 
   return {
-    start() { finalText = ""; manualStop = false; try { rec.start(); } catch { /* ya activo */ } },
+    start() { finalText = ""; interimText = ""; manualStop = false; try { rec.start(); } catch { /* ya activo */ } },
     stop() { manualStop = true; try { rec.stop(); } catch { /* nada que parar */ } },
     abort() { manualStop = true; try { rec.abort(); } catch { /* nada */ } },
   };
