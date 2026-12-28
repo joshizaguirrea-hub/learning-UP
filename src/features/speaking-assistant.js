@@ -51,7 +51,9 @@ export function openSpeakingAssistant(opts = {}) {
   // panel (ver features/speaking-sidebar.js); si no, el panel igual aparece
   // con "Que puedes preguntarme" + el vocabulario en vivo de esta charla.
   const coachMaterial = lastCoachMaterial(opts.userId);
-  const { node: sidebar, addVocab } = buildSpeakingSidebar({ lang: targetLang, coachMaterial });
+  const { node: sidebar, addVocab, addKeyPoint, setPractice } = buildSpeakingSidebar({
+    lang: targetLang, userId: opts.userId, coachMaterial,
+  });
 
   const base = (
     timeGreetingContext() + " " +
@@ -73,6 +75,8 @@ export function openSpeakingAssistant(opts = {}) {
     ariaLabel: "Asistente de conversacion con " + name,
     sidebar,
     onVocabTaught: addVocab,
+    onKeyPoint: addKeyPoint,
+    onPractice: setPractice,
   });
 }
 

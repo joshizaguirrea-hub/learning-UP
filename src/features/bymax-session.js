@@ -23,9 +23,11 @@ import { micCode, languageName } from "../data/languages.js";
 import { openVocabHelp } from "./vocab-help.js";
 import { BYMAX_WORKER_URL, bymaxAiEnabled, multilingualEnabled } from "../config/bymax.js";
 import { buildNotebookPrompt } from "../core/notebook.js";
-import { parseFeedback } from "../core/feedback.js";
+import { parseFeedback, sectionBody } from "../core/feedback.js";
 import { addToNotebook } from "../ui/notebook-store.js";
 import { recordWritingScore } from "../core/writing-score.js";
+import { recordSpeakingScore } from "../core/speaking-score.js";
+import { recordSpeakingSession } from "../core/speaking-log.js";
 import { sessionEnd } from "../ui/session-end.js";
 import { difficultyPrompt, clampLevel, levelLabel, DEFAULT_LEVEL, makeSkillKey, getSkillLevel, setSkillLevel } from "../core/difficulty.js";
 import { sessionTheme } from "../ui/session-theme.js";
@@ -85,6 +87,13 @@ function bubble(text, who, theme, big) {
  *   se llama cada vez que la IA ensena una palabra NUEVA (protocolo "VOCAB:",
  *   ver worker/bymax-worker.js). Pensado para que features/grammar-sidebar.js
  *   agregue esa palabra a "Tu guia de clase" en vivo (ver skill-class.js).
+ * @param {(text:string) => void} [cfg.onKeyPoint] - se llama con cada idea o
+ *   consejo importante que la IA marque (protocolo "PUNTO_CLAVE:"). Pensado
+ *   para features/speaking-sidebar.js ("Puntos clave de hoy").
+ * @param {(text:string, apply:() => void) => void} [cfg.onPractice] - se llama
+ *   cuando la IA sugiere un ejercicio concreto (protocolo "PRACTICA:"). `apply`
+ *   llena el input del chat con ese texto y le da foco -- para un boton tipo
+ *   "Practicar esto ahora" en el panel lateral.
  */
 export function openBymaxSession(cfg) {
   const { mode = "conversation", topic = "general", level = "B1" } = cfg || {};
@@ -234,9 +243,17 @@ export function openBymaxSession(cfg) {
   // --- CUADERNO DE ERRORES: al cerrar, la profe evalua la charla y guarda los
   // errores + vocabulario que le falto al alumno, por unidad (acumulativo).
   let notebookDone = false;
+  // CHARLA LIBRE sin unidad fija (ej. Mathias, features/speaking-assistant.js):
+  // misma evaluacion de cierre que las clases, pero en vez de ir al cuaderno de
+  // la unidad, alimenta el Speaking Score real (antes solo lo subian la
+  // Llamada y la Entrevista) y la "memoria entre charlas" del panel lateral
+  // (ver core/speaking-log.js) -- pedido real: que "Habla con Mathias" cuente
+  // de verdad para el progreso del alumno, no solo sea charla suelta.
+  const isFreeChat = cfg?.mode === "assistant" && !cfg?.unitId;
   async function generateNotebook() {
     if (notebookDone) return;
-    if (!cfg?.unitId || !cfg?.userId || !bymaxAiEnabled) return;
+    if (!cfg?.userId || !bymaxAiEnabled) return;
+    if (!cfg?.unitId && !isFreeChat) return; // ni unidad ni charla libre: nada que anotar
     const userTurns = allTurns.filter((t) => t.role === "user" && t.text !== "[BEGIN]");
     if (userTurns.length < 2) return; // muy corta: no vale la pena molestar al Worker
     notebookDone = true;
@@ -255,16 +272,27 @@ export function openBymaxSession(cfg) {
       const data = await res.json().catch(() => ({}));
       if (data && data.answer) {
         const parsed = parseFeedback(data.answer);
-        addToNotebook(cfg.userId, {
-          unitId: cfg.unitId, title: cfg.unitTitle || topic, level, lang: targetLang,
-          skill: cfg.skill || "", // competencia de esta sesion -> pestana del cuaderno
-        }, parsed);
-        // Writing Score: mismo puntaje que ya se calculo arriba para el cuaderno
-        // (parseFeedback ya trae PUNTAJE) -- se reusa, no se pide nada nuevo a la
-        // IA. Solo aplica a sesiones de Writing (ver features/writing.js::launch,
-        // que es quien pasa skill:"writing"); grammar/vocab no tocan este marcador.
-        if (cfg.skill === "writing" && typeof parsed.score === "number") {
-          recordWritingScore(cfg.userId, parsed.score);
+        if (cfg.unitId) {
+          addToNotebook(cfg.userId, {
+            unitId: cfg.unitId, title: cfg.unitTitle || topic, level, lang: targetLang,
+            skill: cfg.skill || "", // competencia de esta sesion -> pestana del cuaderno
+          }, parsed);
+          // Writing Score: mismo puntaje que ya se calculo arriba para el cuaderno
+          // (parseFeedback ya trae PUNTAJE) -- se reusa, no se pide nada nuevo a la
+          // IA. Solo aplica a sesiones de Writing (ver features/writing.js::launch,
+          // que es quien pasa skill:"writing"); grammar/vocab no tocan este marcador.
+          if (cfg.skill === "writing" && typeof parsed.score === "number") {
+            recordWritingScore(cfg.userId, parsed.score);
+          }
+        }
+        if (isFreeChat) {
+          if (typeof parsed.score === "number") recordSpeakingScore(cfg.userId, parsed.score);
+          const weakAreas = (parsed.areas || []).filter((a) => (a.value ?? 100) < 70);
+          recordSpeakingSession(cfg.userId, {
+            advice: sectionBody(parsed.sections, "Consejo final"),
+            vocabSuggested: parsed.vocabSuggested || [],
+            weakAreas,
+          });
         }
       }
     } catch (e) { console.warn("[Bymax] no se pudo generar el cuaderno:", e); }
@@ -337,19 +365,25 @@ export function openBymaxSession(cfg) {
     const say = [];
     const tips = [];
     const vocabs = [];
+    const keyPoints = [];
+    const practices = [];
     for (const line of String(text).split(/\n/)) {
       const mTip = line.match(/^\s*(?:TIP|AYUDA|CORRECCION|CORRECCI\u00D3N)\s*:\s*(.*)$/i);
       const mVocab = line.match(/^\s*VOCAB\s*:\s*(.+?)\s*=\s*(.*)$/i);
+      const mKeyPoint = line.match(/^\s*PUNTO_CLAVE\s*:\s*(.*)$/i);
+      const mPractice = line.match(/^\s*PRACTICA\s*:\s*(.*)$/i);
       if (mVocab) { if (mVocab[1].trim()) vocabs.push({ term: mVocab[1].trim(), translation: mVocab[2].trim() }); }
+      else if (mKeyPoint) { if (mKeyPoint[1].trim()) keyPoints.push(mKeyPoint[1].trim()); }
+      else if (mPractice) { if (mPractice[1].trim()) practices.push(mPractice[1].trim()); }
       else if (mTip) { if (mTip[1].trim()) tips.push(mTip[1].trim()); }
       else if (line.trim()) say.push(line.trim());
     }
-    return { say: say.join("\n"), tips, vocabs };
+    return { say: say.join("\n"), tips, vocabs, keyPoints, practices };
   }
 
   /** Muestra la respuesta del bot con boton de audio (voz de una sola voz). */
   function pushBot(text) {
-    const { say, tips, vocabs } = splitSayTip(text);
+    const { say, tips, vocabs, keyPoints, practices } = splitSayTip(text);
     const speakText = say || text;
     updateTaskCard(speakText); // tarjeta fija arriba (ver nota en su definicion)
 
@@ -401,6 +435,21 @@ export function openBymaxSession(cfg) {
           el("span", { class: "shrink-0 font-black text-[10px] tracking-widest mt-0.5" }, "VOCAB"),
           el("span", {}, v.translation ? `${v.term} = ${v.translation}` : v.term))));
       try { cfg?.onVocabTaught?.(v.term, v.translation); } catch (e) { console.error(e); }
+    }
+    // Puntos clave e ideas de practica (pedido real: que la guia lateral no se
+    // quede vacia en charlas sin tema fijo, ej. Habla con Mathias). Se ven en
+    // el chat como un TIP mas (no se hablan) y, si hay panel lateral, se
+    // agregan ahi via cfg.onKeyPoint/cfg.onPractice (ver features/speaking-sidebar.js).
+    for (const kp of keyPoints) {
+      log.append(el("div", { class: "flex justify-start" },
+        el("div", { class: "max-w-[85%] rounded-xl px-3 py-2 text-xs leading-relaxed flex items-start gap-2 " +
+          "bg-amber-500/10 border border-amber-500/30 text-amber-200" },
+          el("span", { class: "shrink-0 font-black text-[10px] tracking-widest mt-0.5" }, "IDEA"),
+          el("span", {}, kp))));
+      try { cfg?.onKeyPoint?.(kp); } catch (e) { console.error(e); }
+    }
+    for (const pr of practices) {
+      try { cfg?.onPractice?.(pr, () => { input.value = pr; input.focus(); }); } catch (e) { console.error(e); }
     }
     log.scrollTop = log.scrollHeight;
     // speakSmart: una sola voz fluida (multilingue Azure si esta activa, o mono).
