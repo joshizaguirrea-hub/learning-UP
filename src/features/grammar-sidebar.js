@@ -72,16 +72,6 @@ function verbChip(item) {
     forms ? el("p", { class: "text-xs text-slate-400 mt-0.5" }, forms) : null);
 }
 
-/** Chip de una palabra NUEVA ensenada en vivo (distinto del verde de "done",
- * para distinguirla de las tarjetas estaticas de arriba). */
-function liveVocabChip(term, translation, lang) {
-  return el("div", { class: "flex items-center gap-2 rounded-lg bg-emerald-500/10 border border-emerald-500/25 p-2.5" },
-    speakButton(speakSource(term, lang), { lang }),
-    el("div", { class: "min-w-0" },
-      el("p", { class: "font-semibold text-emerald-200 text-sm truncate" }, termDisplay(term, lang)),
-      translation ? el("p", { class: "text-xs text-slate-400 truncate" }, translation) : null));
-}
-
 /**
  * Arma el panel lateral de la clase de Gramatica.
  * @param {object} unit - unidad del curso (para los verbos del tema, ver
@@ -99,25 +89,10 @@ export function buildGrammarSidebar(unit, lesson) {
 
   // Seccion DINAMICA (vocabulario en vivo): arranca vacia/oculta -- no tiene
   // sentido mostrar una tarjeta "Vocabulario de la clase" en blanco antes de
-  // que Megan ensene su primera palabra nueva.
-  const liveVocabList = el("div", { class: "space-y-2" });
-  const liveVocabSection = el("section", {
-    class: "hidden rounded-2xl bg-slate-900 border border-emerald-500/25 shadow-lg p-4",
-  },
-    el("div", { class: "flex items-center gap-2 mb-1" },
-      el("span", { class: "w-5 h-5 text-emerald-300 shrink-0", html: ICONS.bulb }),
-      el("p", { class: "text-sm font-bold uppercase tracking-wide text-emerald-300" }, "Vocabulario de la clase")),
-    el("p", { class: "text-xs text-slate-500 mb-3" }, "Las palabras nuevas que Megan te explique van apareciendo aqui."),
-    liveVocabList);
-
-  /** Agrega una palabra nueva (la mas reciente, arriba) y muestra la tarjeta
-   * si era la primera. Ignora llamadas sin palabra (defensivo). */
-  function addVocab(term, translation) {
-    const t = String(term || "").trim();
-    if (!t) return;
-    liveVocabSection.classList.remove("hidden");
-    liveVocabList.prepend(liveVocabChip(t, String(translation || "").trim(), lang));
-  }
+  // que Megan ensene su primera palabra nueva. Helper compartido (ver
+  // ui/live-vocab-panel.js) -- Mathias (features/speaking-sidebar.js) usa el
+  // mismo panel para su propio vocabulario en vivo.
+  const { node: liveVocabSection, addVocab } = buildLiveVocabPanel(lang);
 
   const sections = [
     el("p", { class: "text-xs uppercase tracking-widest text-slate-500 px-1" }, "Tu guia de clase"),

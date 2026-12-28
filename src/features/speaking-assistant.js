@@ -12,16 +12,17 @@
  *
  * CONECTADO CON ENTREVISTAS (pedido de Joshua): Mathias (rol "speaking") es el
  * coach de refuerzo despues de una entrevista con Susan. Si el alumno tiene
- * una entrevista reciente con puntos debiles, esta pantalla se abre con el
- * panel "Tu guia de refuerzo" (ver features/coach-sidebar.js) y Mathias ya
- * sabe, sin preguntar, en que ayudar -- pero sigue respondiendo CUALQUIER
- * pregunta y charlando libre con normalidad (ver coachContext() mas abajo).
+ * una entrevista reciente con puntos debiles, el panel lateral (ver
+ * features/speaking-sidebar.js, SIEMPRE visible desde aqui) suma esa guia de
+ * refuerzo y Mathias ya sabe, sin preguntar, en que ayudar -- pero sigue
+ * respondiendo CUALQUIER pregunta y charlando libre con normalidad (ver
+ * coachContext() mas abajo).
  */
 import { openBymaxSession } from "./bymax-session.js";
 import { teacherName } from "../ui/robot.js";
 import { languageName } from "../data/languages.js";
 import { lastCoachMaterial } from "../core/interview-log.js";
-import { buildCoachSidebar } from "./coach-sidebar.js";
+import { buildSpeakingSidebar } from "./speaking-sidebar.js";
 
 /** Franja horaria del alumno, en texto para que la IA salude como corresponde. */
 function timeGreetingContext() {
@@ -44,14 +45,13 @@ export function openSpeakingAssistant(opts = {}) {
   const langName = languageName(targetLang);
   const name = teacherName("speaking");
 
-  // CONEXION DIRECTA con las entrevistas (pedido de Joshua): si el alumno
-  // tuvo una entrevista reciente con Susan, Mathias la retoma SOLO, sin que
-  // el alumno tenga que repetirle nada. Ver core/interview-log.js::
-  // lastCoachMaterial (errores puntuales + areas flojas + vocabulario) y
-  // features/coach-sidebar.js (el panel "Tu guia de refuerzo" a la derecha,
-  // mismo lenguaje visual que "Tu guia de clase" de Megan).
+  // PANEL LATERAL siempre visible (pedido de Joshua: mismo formato que las
+  // clases de Gramatica -- explicativo a un lado + lienzo grande para hablar).
+  // Si hubo una entrevista reciente, el refuerzo de esa entrevista se suma al
+  // panel (ver features/speaking-sidebar.js); si no, el panel igual aparece
+  // con "Que puedes preguntarme" + el vocabulario en vivo de esta charla.
   const coachMaterial = lastCoachMaterial(opts.userId);
-  const coachSidebar = buildCoachSidebar(coachMaterial);
+  const { node: sidebar, addVocab } = buildSpeakingSidebar({ lang: targetLang, coachMaterial });
 
   const base = (
     timeGreetingContext() + " " +
@@ -71,7 +71,8 @@ export function openSpeakingAssistant(opts = {}) {
     subtitle: coachMaterial ? "Refuerzo post-entrevista" : "Tu asistente de conversacion",
     placeholder: "Escribe o toca el microfono para hablar con " + name + "...",
     ariaLabel: "Asistente de conversacion con " + name,
-    sidebar: coachSidebar,
+    sidebar,
+    onVocabTaught: addVocab,
   });
 }
 
