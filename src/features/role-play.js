@@ -56,7 +56,7 @@ export function openRolePlay(opts = {}) {
   const heading = el("p", { class: "font-bold text-teal-300" }, "Role-play");
 
   const card = el("div", {
-    class: "robot-pop max-w-lg w-full bg-slate-900 border border-slate-700 rounded-2xl p-6 shadow-2xl flex flex-col max-h-[90vh]",
+    class: "robot-pop w-full bg-slate-900 border border-slate-700 rounded-2xl p-6 shadow-2xl flex flex-col max-h-[90vh]",
     role: "dialog", "aria-label": "Reading role-play", "aria-modal": "true",
   },
     el("div", { class: "flex items-center justify-between" },

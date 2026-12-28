@@ -336,7 +336,7 @@ export function openInterview(opts = {}) {
     const teacherStage = el("div", { class: "w-full flex justify-center pt-3" });
     teacher = mountTeacher(teacherStage, { role: "interview", size: "lg", stageClass: "w-full max-w-sm h-[42vh] mx-auto" });
 
-    body.replaceChildren(el("div", { class: "w-full max-w-2xl mx-auto flex-1 min-h-0 flex flex-col" },
+    body.replaceChildren(el("div", { class: "w-full flex-1 min-h-0 flex flex-col" },
       teacherStage,
       status,
       heard,
@@ -368,7 +368,7 @@ export function openInterview(opts = {}) {
       errors: parsed.errors, vocabSuggested: parsed.vocabSuggested,
     });
 
-    body.replaceChildren(el("div", { class: "w-full max-w-2xl mx-auto pt-4" }, buildFeedbackDashboard({
+    body.replaceChildren(el("div", { class: "w-full pt-4" }, buildFeedbackDashboard({
       parsed,
       title: "Feedback de tu entrevista",
       stats: { best: saved.best, avg: saved.avg, sessions: saved.sessions },

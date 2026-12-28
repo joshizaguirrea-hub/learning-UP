@@ -66,7 +66,7 @@ export async function renderBonus(container, user) {
 
   const medalsEarned = decks.filter((d) => d.mastered).length;
 
-  mount(container, el("div", { class: "max-w-4xl mx-auto space-y-6" },
+  mount(container, el("div", { class: "space-y-6" },
     el("div", {},
       el("h1", { class: "text-2xl font-bold" }, "Bonus: conocimiento y medallas"),
       el("p", { class: "text-slate-400 text-sm mt-1" },
@@ -464,7 +464,7 @@ export async function renderBonusDeck(container, params, user) {
     // Ancho: ahora que cada pestaña usa 2 columnas tipo libro abierto en
     // pantallas anchas, max-w-4xl aprovecha ese espacio sin estirar las
     // columnas de texto demasiado (siguen leyendose comodas).
-    mount(container, el("div", { class: (deck.practice ? "max-w-4xl" : "max-w-2xl") + " mx-auto" }, cardEl));
+    mount(container, el("div", { class: "w-full" }, cardEl));
     focusMainHeading(container);
     announce(`Tarjeta ${index + 1} de ${deck.items.length}`);
     if (getAutoplay()) speak(item.front);

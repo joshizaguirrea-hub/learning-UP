@@ -57,7 +57,7 @@ export async function renderSpeakingCoach(container, user) {
 
   const rerender = () => renderSpeakingCoach(container, user);
 
-  mount(container, el("div", { class: "space-y-6 max-w-3xl mx-auto" },
+  mount(container, el("div", { class: "space-y-6" },
     backHome("text-emerald-300 hover:text-emerald-200"),
     header(),
     appointmentReminder(log, level, user.id, rerender),

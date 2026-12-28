@@ -67,7 +67,7 @@ export async function renderProfileEdit(container, user) {
     else mount(msg, el("span", { role: "alert", class: "text-amber-400" }, r.error));
   } }, "Guardar cambios");
 
-  mount(container, el("div", { class: "max-w-xl mx-auto" },
+  mount(container, el("div", { class: "max-w-3xl mx-auto" },
     el("a", { href: "#/perfil", class: "text-sm text-indigo-400 hover:text-indigo-300" }, "< Volver al perfil"),
     el("h1", { class: "text-2xl font-bold mt-2 mb-4" }, "Editar perfil"),
 

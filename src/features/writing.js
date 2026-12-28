@@ -298,7 +298,7 @@ export function openWriting(unit, opts = {}) {
     el("span", {}, el("b", { class: "text-slate-100" }, String(wscore.sessions)), " sesi\u00f3n" + (wscore.sessions === 1 ? "" : "es"))) : null;
 
   const card = el("div", {
-    class: "robot-pop max-w-2xl w-full bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl flex flex-col max-h-[92dvh] overflow-hidden",
+    class: "robot-pop w-full bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl flex flex-col max-h-[92dvh] overflow-hidden",
     role: "dialog", "aria-label": "Escritura con " + name, "aria-modal": "true",
   },
     el("div", { class: "flex items-center gap-3 p-4 sm:p-5 border-b border-slate-800" },

@@ -164,7 +164,7 @@ export function openRuleExplainer(grammar, level) {
   }, "Siguiente ejemplo");
 
   const card = el("div", {
-    class: "robot-pop max-w-2xl w-full bg-slate-900 border border-slate-700 rounded-2xl p-5 sm:p-6 shadow-2xl",
+    class: "robot-pop w-full bg-slate-900 border border-slate-700 rounded-2xl p-5 sm:p-6 shadow-2xl",
     role: "dialog", "aria-label": "Explicacion de " + name, "aria-modal": "true",
   },
     el("div", { class: "flex items-center gap-3" },

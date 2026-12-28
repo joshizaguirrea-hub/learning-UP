@@ -295,7 +295,7 @@ export function openReadingLab(unit, opts = {}) {
   }
 
   const card = el("div", {
-    class: "robot-pop max-w-lg w-full bg-slate-900 border border-slate-700 rounded-2xl p-4 sm:p-6 shadow-2xl flex flex-col max-h-[92dvh] min-h-0",
+    class: "robot-pop w-full bg-slate-900 border border-slate-700 rounded-2xl p-4 sm:p-6 shadow-2xl flex flex-col max-h-[92dvh] min-h-0",
     role: "dialog", "aria-label": "Reading Lab con " + name, "aria-modal": "true",
   },
     el("div", { class: "flex items-center gap-3" },

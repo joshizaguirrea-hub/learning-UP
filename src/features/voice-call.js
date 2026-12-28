@@ -54,7 +54,7 @@ export function openVoiceCall(opts = {}) {
   const heading = el("p", { class: "font-bold text-emerald-300" }, callWord + " con " + name);
 
   const card = el("div", {
-    class: "robot-pop max-w-md w-full bg-slate-900 border border-slate-700 rounded-2xl p-6 shadow-2xl text-center flex flex-col max-h-[90vh]",
+    class: "robot-pop w-full bg-slate-900 border border-slate-700 rounded-2xl p-6 shadow-2xl text-center flex flex-col max-h-[90vh]",
     role: "dialog", "aria-label": callWord + " con " + name, "aria-modal": "true",
   },
     el("div", { class: "flex items-center justify-between" },

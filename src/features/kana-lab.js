@@ -157,7 +157,7 @@ export async function renderKanaLab(container, user) {
   renderTabs();
   renderBody();
 
-  mount(container, el("div", { class: "max-w-3xl mx-auto space-y-6" },
+  mount(container, el("div", { class: "space-y-6" },
     backHome(),
     screenHeader({
       icon: ICONS.book, grad: "from-rose-500 to-pink-700",
@@ -281,7 +281,7 @@ function openRow(s, row, chars, user) {
   const close = () => overlay.remove();
 
   const card = el("div", {
-    class: "robot-pop max-w-lg w-full bg-slate-900 border border-slate-700 rounded-2xl p-5 sm:p-6 shadow-2xl " +
+    class: "robot-pop w-full bg-slate-900 border border-slate-700 rounded-2xl p-5 sm:p-6 shadow-2xl " +
       "max-h-[92dvh] overflow-y-auto",
     role: "dialog", "aria-label": s.label + ": " + (s.rowLabel[row] || row), "aria-modal": "true",
   },

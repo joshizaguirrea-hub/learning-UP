@@ -139,7 +139,7 @@ export function openErrorPractice(errors, lang = "en", onDefeat) {
   }
 
   const card = el("div", {
-    class: "robot-pop max-w-lg w-full bg-slate-900 border border-slate-700 rounded-2xl p-5 sm:p-6 shadow-2xl flex flex-col max-h-[90vh]",
+    class: "robot-pop w-full bg-slate-900 border border-slate-700 rounded-2xl p-5 sm:p-6 shadow-2xl flex flex-col max-h-[90vh]",
     role: "dialog", "aria-label": "Practicar mis errores", "aria-modal": "true",
   },
     el("div", { class: "flex items-center gap-3" },

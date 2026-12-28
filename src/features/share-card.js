@@ -87,7 +87,7 @@ export function openShareCard({ name = "", level = "A1", streak = 0, xp = 0 } = 
 
   const close = () => overlay.remove();
   const card = el("div", {
-    class: "robot-pop max-w-sm w-full bg-slate-900 border border-slate-700 rounded-2xl p-5 shadow-2xl",
+    class: "robot-pop w-full bg-slate-900 border border-slate-700 rounded-2xl p-5 shadow-2xl",
     role: "dialog", "aria-label": "Compartir mi progreso", "aria-modal": "true",
   },
     el("div", { class: "flex items-center justify-between mb-3" },

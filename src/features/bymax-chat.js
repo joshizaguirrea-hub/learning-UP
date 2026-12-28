@@ -171,7 +171,7 @@ export function openBymaxChat(grammar, lang = "es-MX", act = null) {
   }
 
   const card = el("div", {
-    class: "robot-pop max-w-lg w-full bg-slate-900 border border-slate-700 rounded-2xl p-5 sm:p-6 shadow-2xl flex flex-col",
+    class: "robot-pop w-full bg-slate-900 border border-slate-700 rounded-2xl p-5 sm:p-6 shadow-2xl flex flex-col",
     role: "dialog", "aria-label": "Chat con " + name, "aria-modal": "true",
   },
     el("div", { class: "flex items-center gap-3" },

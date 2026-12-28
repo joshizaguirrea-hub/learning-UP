@@ -254,7 +254,7 @@ export function renderSettings(container, user) {
     }, "Guardar nombres"),
     teacherMsg);
 
-  mount(container, el("div", { class: "max-w-xl mx-auto" },
+  mount(container, el("div", { class: "max-w-3xl mx-auto" },
     el("h1", { class: "text-2xl font-bold mb-4" }, "Ajustes"),
     nameCard, robotCard, teachersCard, levelsCard, guideCard, immersionCard, themeCard, sizeCard, a11yCard, accentCard, toolsCard, resetCard, sessionCard));
   focusMainHeading(container);

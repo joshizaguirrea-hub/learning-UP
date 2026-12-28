@@ -11,7 +11,7 @@ import { focusMainHeading } from "../ui/a11y.js";
 import { backHome, screenHeader, hubCard } from "../ui/hub-ui.js";
 
 export async function renderJob(container) {
-  mount(container, el("div", { class: "max-w-3xl mx-auto space-y-6" },
+  mount(container, el("div", { class: "space-y-6" },
     backHome("text-emerald-300 hover:text-emerald-200"),
     screenHeader({
       icon: ICONS.briefcase, grad: "from-emerald-500 via-teal-600 to-teal-800",

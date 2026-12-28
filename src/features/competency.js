@@ -64,7 +64,7 @@ export async function renderCompetency(container, params, user) {
   const pct = Math.round((done / lessons.length) * 100);
   const plan = skillPlan(skill, level);
 
-  mount(container, el("div", { class: "max-w-3xl mx-auto space-y-6" },
+  mount(container, el("div", { class: "space-y-6" },
     backLink(),
     hero(meta, name, level, pct, done, lessons.length),
     plan ? focusCard(plan) : null,

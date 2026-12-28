@@ -65,7 +65,7 @@ const [progress, srs] = await Promise.all([
   const bonusCards = await getCardsByIds(user.id, bonusIds);
   const medals = bonusMedals(BONUS_DECKS, bonusCards);
 
-  mount(container, el("div", { class: "max-w-4xl mx-auto space-y-6" },
+  mount(container, el("div", { class: "space-y-6" },
     identityCard(name, profile, user),
     el("div", { class: "grid lg:grid-cols-2 gap-6 items-start" },
       radarCard(radarItems),

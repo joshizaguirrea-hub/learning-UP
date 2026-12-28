@@ -662,9 +662,9 @@ export function openBymaxSession(cfg) {
     class: (hasSidebar
       ? "robot-pop flex-1 min-h-0 min-w-0 " + theme.card + " rounded-none lg:rounded-2xl lg:m-3 p-4 sm:p-6 flex flex-col"
       : fullscreen
-        ? "robot-pop w-full " + (richCanvas ? "max-w-6xl" : "max-w-3xl") + " min-h-0 " + theme.card + " rounded-none sm:rounded-3xl p-4 sm:p-6 lg:p-8 flex flex-col " +
+        ? "robot-pop w-full " + (richCanvas ? "max-w-6xl" : "max-w-5xl") + " min-h-0 " + theme.card + " rounded-none sm:rounded-3xl p-4 sm:p-6 lg:p-8 flex flex-col " +
           "h-[100dvh] sm:h-auto sm:max-h-[88dvh]"
-        : "robot-pop max-w-lg w-full " + theme.card + " rounded-2xl p-4 sm:p-6 flex flex-col max-h-[92dvh] min-h-0") +
+        : "robot-pop w-full " + theme.card + " rounded-2xl p-4 sm:p-6 flex flex-col max-h-[92dvh] min-h-0") +
       (theme.card.includes("shadow") ? "" : " shadow-2xl"), // DEFAULT no trae sombra propia -> la de siempre
     role: "dialog", "aria-label": cfg?.ariaLabel || ("Sesion con " + name), "aria-modal": "true",
   },

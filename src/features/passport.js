@@ -23,7 +23,7 @@ import { backHome, screenHeader } from "../ui/hub-ui.js";
 import { accentGrad } from "../ui/theme.js";
 
 export async function renderPassport(container, user) {
-  mount(container, el("div", { class: "max-w-3xl mx-auto" }, el("p", { class: "text-slate-400 text-center py-10" }, "Cargando tu pasaporte...")));
+  mount(container, el("div", { class: "w-full" }, el("p", { class: "text-slate-400 text-center py-10" }, "Cargando tu pasaporte...")));
 
   const lang = currentLangCode();
   const progress = await getCourseProgress(user.id);
@@ -39,7 +39,7 @@ export async function renderPassport(container, user) {
   });
   const levels = CEFR_ORDER.filter((lv) => byLevel.has(lv));
 
-  mount(container, el("div", { class: "max-w-3xl mx-auto space-y-6" },
+  mount(container, el("div", { class: "space-y-6" },
     backHome(),
     screenHeader({
       icon: ICONS.star, grad: accentGrad("reward"),

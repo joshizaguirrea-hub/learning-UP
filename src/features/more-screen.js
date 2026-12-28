@@ -50,7 +50,7 @@ export async function renderMore(container) {
     onclick: async () => { await logout(); go("/"); },
   }, "Cerrar sesion");
 
-  mount(container, el("div", { class: "max-w-2xl mx-auto space-y-3" },
+  mount(container, el("div", { class: "space-y-3" },
     screenHeader({ icon: ICONS.grid, grad: accentGrad("brand"), title: "Mas", subtitle: "Todo lo demas, en un solo lugar" }),
     shareCard(),
     installCard(() => renderMore(container)),

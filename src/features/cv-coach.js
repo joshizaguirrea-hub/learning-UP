@@ -290,7 +290,7 @@ export async function renderCvCoach(container, user) {
           el("p", { class: "font-bold text-slate-100" }, m.title),
           el("p", { class: "text-sm text-slate-400 mt-0.5" }, m.desc))));
 
-    mount(container, el("div", { class: "max-w-3xl mx-auto space-y-5" },
+    mount(container, el("div", { class: "space-y-5" },
       backHome("text-fuchsia-300 hover:text-fuchsia-200"),
       screenHeader({ icon: ICONS.book, grad: accentGrad("story"),
         title: "CV Coach con IA", subtitle: "Pule tu CV en ingles para la entrevista" }),
@@ -445,7 +445,7 @@ export async function renderCvCoach(container, user) {
       el("span", { html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="18" height="18"><path d="M15 18l-6-6 6-6"/></svg>' }),
       "Volver");
 
-    mount(container, el("div", { class: "max-w-2xl mx-auto space-y-4" },
+    mount(container, el("div", { class: "space-y-4" },
       backBtn,
       screenHeader({ icon: ICONS.briefcase || ICONS.book, grad: "from-emerald-500 to-teal-600",
         title: "CV de alta calidad", subtitle: "Subir CV + puesto + skills -> CV listo para ATS" }),
@@ -515,7 +515,7 @@ export async function renderCvCoach(container, user) {
       el("span", { html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="18" height="18"><path d="M15 18l-6-6 6-6"/></svg>' }),
       "Modos");
 
-    mount(container, el("div", { class: "max-w-2xl mx-auto space-y-4" },
+    mount(container, el("div", { class: "space-y-4" },
       backBtn,
       screenHeader({ icon: ICONS.book, grad: accentGrad("story"), title: mode.title, subtitle: mode.desc }),
       privacyNote(),

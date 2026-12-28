@@ -168,7 +168,7 @@ export function openRobotHint(grammar, act, lang = "es-MX", level) {
     : typeTip(act.type, "es-MX"));
 
   const card = el("div", {
-    class: "robot-pop max-w-lg w-full bg-slate-900 border border-slate-700 rounded-2xl p-5 sm:p-6 shadow-2xl",
+    class: "robot-pop w-full bg-slate-900 border border-slate-700 rounded-2xl p-5 sm:p-6 shadow-2xl",
     role: "dialog", "aria-label": "Ayuda de " + name, "aria-modal": "true",
   },
     el("div", { class: "flex items-center gap-3" },
@@ -240,7 +240,7 @@ export function openWhyWrong(grammar, act, answerText, lang = "es-MX", level) {
   ].filter(Boolean).join(" ");
 
   const card = el("div", {
-    class: "robot-pop max-w-lg w-full bg-slate-900 border border-slate-700 rounded-2xl p-5 sm:p-6 shadow-2xl",
+    class: "robot-pop w-full bg-slate-900 border border-slate-700 rounded-2xl p-5 sm:p-6 shadow-2xl",
     role: "dialog", "aria-label": "Por que me equivoque", "aria-modal": "true",
   },
     el("div", { class: "flex items-center gap-3" },
@@ -397,7 +397,7 @@ export function openRobotSetup(onDone) {
   }, "Guardar y empezar");
 
   const card = el("div", {
-    class: "robot-pop max-w-lg w-full bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl flex flex-col max-h-[92dvh] overflow-hidden",
+    class: "robot-pop w-full bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl flex flex-col max-h-[92dvh] overflow-hidden",
     role: "dialog", "aria-label": "Configura tu robot", "aria-modal": "true",
   },
     // Zona con SCROLL (nombre + avatares + colores).

@@ -77,7 +77,7 @@ export function openDrillDeck({ title, subtitle, drills = [], onFinish, resumeKe
   }
 
   const card = el("div", {
-    class: "robot-pop max-w-xl w-full bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl flex flex-col max-h-[92dvh] overflow-hidden",
+    class: "robot-pop w-full bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl flex flex-col max-h-[92dvh] overflow-hidden",
     role: "dialog", "aria-modal": "true", "aria-label": title || "Ejercicios",
   },
     el("div", { class: "flex items-center gap-3 p-4 border-b border-slate-800" },

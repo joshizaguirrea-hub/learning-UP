@@ -109,7 +109,7 @@ export function openShareApp(opts = {}) {
     ...guide.steps.map((s) => el("li", {}, s)));
 
   const card = el("div", {
-    class: "max-w-md w-full bg-slate-900 border border-slate-700 rounded-2xl p-5 sm:p-6 shadow-2xl " +
+    class: "w-full bg-slate-900 border border-slate-700 rounded-2xl p-5 sm:p-6 shadow-2xl " +
       "max-h-[92dvh] overflow-y-auto",
     role: "dialog", "aria-modal": "true", "aria-label": "Compartir Learning UP",
   },

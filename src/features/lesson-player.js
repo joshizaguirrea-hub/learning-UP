@@ -34,7 +34,7 @@ import { openSpeaking } from "./speaking.js";
 import { openConversation } from "./conversation.js";
 import { makeResumeKey, saveProgress, loadProgress, clearProgress, resumeCard } from "../ui/resume.js";
 
-const CARD = "lesson-card step-enter max-w-2xl w-full mx-auto bg-slate-900/55 backdrop-blur-xl border border-white/10 " +
+const CARD = "lesson-card step-enter max-w-4xl w-full mx-auto bg-slate-900/55 backdrop-blur-xl border border-white/10 " +
   "rounded-3xl p-6 sm:p-8 min-h-[68vh] flex flex-col";
 const PRIMARY = "bg-gradient-to-r from-indigo-500 to-fuchsia-500 text-white font-semibold px-5 py-3 rounded-xl " +
   "hover:from-indigo-400 hover:to-fuchsia-400 focus:outline focus:outline-2 focus:outline-indigo-400 w-full text-center " +
