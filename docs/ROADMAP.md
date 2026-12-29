@@ -265,6 +265,23 @@ Version actual: **v0.386.0**  ·  Ultima actualizacion del roadmap: 2026-11-30
 
 ## Enviado recientemente (resumen — detalle en BITACORA.md)
 
+- [x] **v0.389.0 — Flujo inteligente del CV: ATS -> reestructura -> ¿guardar? -> guia de Mathias.**
+      Pedido de Joshua: un solo flujo de punta a punta. 1) Sube el CV en "CV de
+      alta calidad" (cv-coach.js), la IA lo corrige para pasar el filtro ATS y
+      lo reestructura (prosa, estandares). 2) Al terminar, se CONSULTA si
+      quiere guardarlo (nuevo `features/cv-save-guide.js`, consentimiento
+      explicito, mismo patron que los datos de contacto). 3) Si acepta, se
+      guarda en `student_profiles.cv_text` (mismo campo de Busca empleo) y
+      Mathias arma DE INMEDIATO una guia general de puntos fuertes + plan de
+      entrevista (reusa `core/interview-plan.js`, v0.388.0). 4) Cuando el
+      alumno tenga una vacante concreta y quiera practicar, sigue pudiendo
+      pedirle a Susan un plan AJUSTADO a esa vacante exacta (sin cambios, ya
+      existia) y hacer el simulacro real. 5) Al terminar, Mathias pule errores
+      y puntos debiles (v0.387.0). Refactor de paso: `buildResultBlock`/
+      `stripMd`/`documentButtons` se mudan a `features/ai-result-block.js`
+      (antes vivian en cv-coach.js) para que cv-save-guide.js, cv-coach.js e
+      interview.js los reusen sin crear un ciclo de imports.
+
 - [x] **v0.388.0 — Plan de preparacion de entrevista con el CV guardado.**
       Pedido de Joshua: ademas del refuerzo post-entrevista con Mathias
       (v0.387.0), ahora Susan arma un plan ANTES de empezar el simulacro
