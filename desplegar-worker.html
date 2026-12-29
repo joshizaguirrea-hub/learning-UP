@@ -37,18 +37,22 @@
   <section class="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 sm:p-5 mb-8">
     <h2 class="font-bold text-amber-200">Que arregla este despliegue</h2>
     <p class="mt-1.5 text-sm text-amber-100/90 leading-relaxed">
-      <b>1) Mathias suena menos robotico al saludar.</b> Bug real: el saludo de
+      <b>1) Mathias habla con mas energia (nuevo).</b> Pedido real: su voz sonaba
+      "lineal, aburrida, sin vida". Ahora, al hablar en "Habla con Mathias", OpenAI
+      TTS recibe una instruccion de tono alegre y dinamico (parametro nuevo, solo
+      para esta pantalla -- la Entrevista y las clases siguen con su tono normal).<br>
+      <b>2) Mathias suena menos robotico al saludar.</b> Bug real: el saludo de
       "Habla con Mathias" enumeraba las 3 opciones completas ("Podemos conversar
       libremente sobre..., o tambien puedo ayudarte con...") como un menu leido
       de corrido. Ahora saluda corto y casual, con 1-2 ejemplos sueltos, no una
       lista exhaustiva.<br>
-      <b>2) Busca empleo (nuevo).</b> Endpoint <code>/jobs</code>: busca vacantes reales
+      <b>3) Busca empleo (nuevo).</b> Endpoint <code>/jobs</code>: busca vacantes reales
       (JSearch) y calcula el match contra tu CV. Necesita el secret <code>RAPIDAPI_KEY</code>
       (ver worker/README.md, "Busca empleo") -- sin el, esa pantalla avisa con un error claro.<br>
-      <b>3) Mathias (Habla libre) ya no deja la guia lateral vacia.</b> Ahora marca
+      <b>4) Mathias (Habla libre) ya no deja la guia lateral vacia.</b> Ahora marca
       "PUNTO_CLAVE:" (ideas a recordar) y "PRACTICA:" (ejercicios sugeridos, con boton
       para llenarlos solo) -- antes solo Gramatica tenia ese panel con contenido real.<br>
-      <b>4) VOCAB ya no marca gramatica como si fuera vocabulario.</b> Bug real: Mathias
+      <b>5) VOCAB ya no marca gramatica como si fuera vocabulario.</b> Bug real: Mathias
       etiquetaba "have"/"has" o "past participle" como VOCAB, con traducciones sin sentido
       ("have" = "he/hemos"). Ahora VOCAB es solo para palabras de CONTENIDO reales.
     </p>
@@ -74,7 +78,7 @@
     </li>
     <li class="step relative pl-10">
       <h3 class="font-semibold text-white">Copia el codigo de abajo y pegalo</h3>
-      <p class="text-sm text-slate-400 mt-0.5">Usa el boton <b>Copiar todo</b>. Son 1475 lineas.</p>
+      <p class="text-sm text-slate-400 mt-0.5">Usa el boton <b>Copiar todo</b>. Son 1490 lineas.</p>
     </li>
     <li class="step relative pl-10">
       <h3 class="font-semibold text-white">Dale a <b>Deploy</b></h3>
@@ -122,7 +126,7 @@
     <div class="flex items-center gap-3 px-4 py-3 bg-slate-900 border-b border-slate-700 sticky top-0 z-10">
       <div class="flex-1 min-w-0">
         <p class="font-semibold text-white text-sm truncate">worker/bymax-worker.js</p>
-        <p class="text-xs text-slate-500">1475 lineas &middot; 77.9 KB &middot; commit dd40d9d 2026-12-28</p>
+        <p class="text-xs text-slate-500">1490 lineas &middot; 78.9 KB &middot; commit cbcd3de 2026-12-28</p>
       </div>
       <button id="copy" type="button"
         class="shrink-0 px-4 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-semibold
@@ -875,7 +879,18 @@ const OPENAI_VOICE = &quot;alloy&quot;; // alloy/echo/fable/nova/shimmer/onyx (t
 // Voces OpenAI permitidas. Asi cada PROFE puede tener SU voz (Megan mujer,
 // Mathias hombre) sin arriesgar una voz invalida (la API las rechaza).
 const OPENAI_VOICES = new Set([&quot;alloy&quot;, &quot;echo&quot;, &quot;fable&quot;, &quot;onyx&quot;, &quot;nova&quot;, &quot;shimmer&quot;, &quot;ash&quot;, &quot;sage&quot;, &quot;coral&quot;]);
-async function openaiTts(text, env, rate, ttsVoice) {
+// Instrucciones de TONO (gpt-4o-mini-tts las soporta aparte del texto: no
+// cambian QUE dice, solo COMO lo dice -- energia, calidez, ritmo). En ingles
+// porque el modelo las sigue mejor asi, aunque el audio resultante sea en
+// espanol/ingles segun el texto. Pedido real: Mathias sonaba &quot;lineal, aburrido,
+// sin vida&quot; -- necesitaba mas que una voz distinta, necesitaba ENERGIA real.
+const OPENAI_STYLES = {
+  cheerful: &quot;Speak like an upbeat, warm, genuinely excited friend who loves this &quot; +
+    &quot;conversation. Vary your pitch and pacing naturally -- speed up a little on &quot; +
+    &quot;exciting parts, add light emphasis on key words, use a real smile in your &quot; +
+    &quot;voice. Never sound flat, monotone, or like you are reading a script.&quot;,
+};
+async function openaiTts(text, env, rate, ttsVoice, style) {
   const key = env.OPENAI_API_KEY;
   if (!key) throw new Error(&quot;sin OPENAI_API_KEY&quot;);
   const body = {
@@ -885,6 +900,7 @@ async function openaiTts(text, env, rate, ttsVoice) {
     response_format: &quot;mp3&quot;,
   };
   if (rate &gt;= 0.5 &amp;&amp; rate &lt;= 1.5) body.speed = rate;
+  if (OPENAI_STYLES[style]) body.instructions = OPENAI_STYLES[style];
   const r = await fetch(&quot;https://api.openai.com/v1/audio/speech&quot;, {
     method: &quot;POST&quot;,
     headers: { &quot;Authorization&quot;: &quot;Bearer &quot; + key, &quot;Content-Type&quot;: &quot;application/json&quot; },
@@ -918,6 +934,9 @@ async function handleTts(request, env, origin, controlarUsoFn) {
   // Voz OpenAI por PROFE (Megan=nova, Susan=shimmer, Mathias=onyx...). Si no viene
   // o es invalida, cae a la voz por defecto (alloy).
   const ttsVoice = OPENAI_VOICES.has(body.ttsVoice) ? body.ttsVoice : &quot;&quot;;
+  // Tono de entrega (solo OpenAI): whitelist, nunca texto libre del cliente
+  // hacia la IA (ver OPENAI_STYLES arriba).
+  const style = OPENAI_STYLES[body.style] ? body.style : &quot;&quot;;
   // Velocidad opcional (0.5-1.5). 0 = velocidad normal (no forzar).
   let rate = Number(body.rate);
   if (!(rate &gt;= 0.5 &amp;&amp; rate &lt;= 1.5)) rate = 0;
@@ -932,7 +951,7 @@ async function handleTts(request, env, origin, controlarUsoFn) {
   //    La clave incluye la voz REAL usada (HD o Aura) y el rate (afectan el audio).
   //    Si OpenAI esta activo, la clave se namespacea a su voz -&gt; audio consistente.
   const kv = env.AUDIO_KV;
-  const keyVoice = (env.OPENAI_API_KEY ? &quot;openai:&quot; + (ttsVoice || OPENAI_VOICE) : (isEn ? (hdEn || voice) : &quot;es&quot;)) + &quot;@&quot; + (rate || &quot;n&quot;);
+  const keyVoice = (env.OPENAI_API_KEY ? &quot;openai:&quot; + (ttsVoice || OPENAI_VOICE) + (style ? &quot;:&quot; + style : &quot;&quot;) : (isEn ? (hdEn || voice) : &quot;es&quot;)) + &quot;@&quot; + (rate || &quot;n&quot;);
   let key = null;
   if (kv) {
     try {
@@ -978,7 +997,7 @@ async function handleTts(request, env, origin, controlarUsoFn) {
     // respaldo si OpenAI falla, no esta, o el alumno ya gasto su cupo pago.
     if (!economico &amp;&amp; env.OPENAI_API_KEY) {
       try {
-        const audio = await openaiTts(text, env, rate, ttsVoice);
+        const audio = await openaiTts(text, env, rate, ttsVoice, style);
         if (audio) return store({ audio, engine: &quot;openai&quot;, voice: ttsVoice || OPENAI_VOICE });
       } catch (e) {
         // Mismo motivo que en el chat: si no se loguea, un &quot;sin saldo&quot; en
@@ -1008,7 +1027,7 @@ async function handleTts(request, env, origin, controlarUsoFn) {
         if (audio) return store({ audio, engine: &quot;azure-multi&quot;, voice: AZURE_VOICE });
       }
       if (env.OPENAI_API_KEY) {
-        const audio = await openaiTts(text, env, rate, ttsVoice);
+        const audio = await openaiTts(text, env, rate, ttsVoice, style);
         if (audio) return store({ audio, engine: &quot;openai-multi&quot;, voice: ttsVoice || OPENAI_VOICE });
       }
       if (env.GOOGLE_TTS_KEY) {
@@ -1611,7 +1630,7 @@ export default {
   </section>
 
   <footer class="mt-6 text-center text-xs text-slate-600">
-    Generado el 28/12/2026 22:01 por <code>tools/gen_worker_page.py</code> &middot;
+    Generado el 28/12/2026 22:31 por <code>tools/gen_worker_page.py</code> &middot;
     no edites este archivo a mano: vuelve a correr el script.
   </footer>
 </main>

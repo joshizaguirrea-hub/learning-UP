@@ -73,6 +73,7 @@ export function openSpeakingAssistant(opts = {}) {
     subtitle: coachMaterial ? "Refuerzo post-entrevista" : "Tu asistente de conversacion",
     placeholder: "Escribe o toca el microfono para hablar con " + name + "...",
     ariaLabel: "Asistente de conversacion con " + name,
+    voiceStyle: "cheerful", // pedido real: Mathias sonaba lineal/sin vida -- mas energia
     sidebar,
     onVocabTaught: addVocab,
     onKeyPoint: addKeyPoint,

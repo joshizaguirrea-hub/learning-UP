@@ -110,8 +110,8 @@ async function fetchAudio(rawText, lang, opts) {
   // "alloy" del Worker. Si un item pide gender "M" (personajes hombres de un
   // dialogo) usamos voz masculina (onyx). Mathias/Lucien pasan su voz explicita.
   const ttsVoice = o.ttsVoice || (o.gender === "M" ? "onyx" : teacherVoice("course"));
-  // La clave de cache incluye todo lo que cambia el audio (voz, voz HD, rate).
-  const key = lang + "|" + (o.voice || "") + "|" + (o.voiceHd || "") + "|" + ttsVoice + "|" + (o.rate || "") + "|" + text;
+  // La clave de cache incluye todo lo que cambia el audio (voz, voz HD, rate, tono).
+  const key = lang + "|" + (o.voice || "") + "|" + (o.voiceHd || "") + "|" + ttsVoice + "|" + (o.rate || "") + "|" + (o.style || "") + "|" + text;
   if (cache.has(key)) return cache.get(key);
   if (inflight.has(key)) return inflight.get(key); // DEDUP: no bajar 2 veces lo mismo
   const base = BYMAX_WORKER_URL.replace(/\/+$/, "");
@@ -126,6 +126,7 @@ async function fetchAudio(rawText, lang, opts) {
         ttsVoice,            // voz OpenAI por profe (default: Megan=nova)
         gender: o.gender,    // F o M (para elegir voz por defecto)
         rate: o.rate,        // velocidad (titulos mas lentos = mas carino)
+        style: o.style,      // tono de entrega (solo OpenAI, ej. "cheerful" para Mathias)
         // userId (si quien llama lo manda) decide el BUCKET del limite diario
         // en el Worker: por ALUMNO, no por IP (ver bymax-worker.js). ui/ no
         // importa services/ (convencion de capas de este repo), asi que NO se

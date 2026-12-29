@@ -114,18 +114,22 @@ TEMPLATE = """<!doctype html>
   <section class="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 sm:p-5 mb-8">
     <h2 class="font-bold text-amber-200">Que arregla este despliegue</h2>
     <p class="mt-1.5 text-sm text-amber-100/90 leading-relaxed">
-      <b>1) Mathias suena menos robotico al saludar.</b> Bug real: el saludo de
+      <b>1) Mathias habla con mas energia (nuevo).</b> Pedido real: su voz sonaba
+      "lineal, aburrida, sin vida". Ahora, al hablar en "Habla con Mathias", OpenAI
+      TTS recibe una instruccion de tono alegre y dinamico (parametro nuevo, solo
+      para esta pantalla -- la Entrevista y las clases siguen con su tono normal).<br>
+      <b>2) Mathias suena menos robotico al saludar.</b> Bug real: el saludo de
       "Habla con Mathias" enumeraba las 3 opciones completas ("Podemos conversar
       libremente sobre..., o tambien puedo ayudarte con...") como un menu leido
       de corrido. Ahora saluda corto y casual, con 1-2 ejemplos sueltos, no una
       lista exhaustiva.<br>
-      <b>2) Busca empleo (nuevo).</b> Endpoint <code>/jobs</code>: busca vacantes reales
+      <b>3) Busca empleo (nuevo).</b> Endpoint <code>/jobs</code>: busca vacantes reales
       (JSearch) y calcula el match contra tu CV. Necesita el secret <code>RAPIDAPI_KEY</code>
       (ver worker/README.md, "Busca empleo") -- sin el, esa pantalla avisa con un error claro.<br>
-      <b>3) Mathias (Habla libre) ya no deja la guia lateral vacia.</b> Ahora marca
+      <b>4) Mathias (Habla libre) ya no deja la guia lateral vacia.</b> Ahora marca
       "PUNTO_CLAVE:" (ideas a recordar) y "PRACTICA:" (ejercicios sugeridos, con boton
       para llenarlos solo) -- antes solo Gramatica tenia ese panel con contenido real.<br>
-      <b>4) VOCAB ya no marca gramatica como si fuera vocabulario.</b> Bug real: Mathias
+      <b>5) VOCAB ya no marca gramatica como si fuera vocabulario.</b> Bug real: Mathias
       etiquetaba "have"/"has" o "past participle" como VOCAB, con traducciones sin sentido
       ("have" = "he/hemos"). Ahora VOCAB es solo para palabras de CONTENIDO reales.
     </p>

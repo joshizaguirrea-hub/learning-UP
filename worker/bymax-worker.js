@@ -741,7 +741,18 @@ const OPENAI_VOICE = "alloy"; // alloy/echo/fable/nova/shimmer/onyx (todas multi
 // Voces OpenAI permitidas. Asi cada PROFE puede tener SU voz (Megan mujer,
 // Mathias hombre) sin arriesgar una voz invalida (la API las rechaza).
 const OPENAI_VOICES = new Set(["alloy", "echo", "fable", "onyx", "nova", "shimmer", "ash", "sage", "coral"]);
-async function openaiTts(text, env, rate, ttsVoice) {
+// Instrucciones de TONO (gpt-4o-mini-tts las soporta aparte del texto: no
+// cambian QUE dice, solo COMO lo dice -- energia, calidez, ritmo). En ingles
+// porque el modelo las sigue mejor asi, aunque el audio resultante sea en
+// espanol/ingles segun el texto. Pedido real: Mathias sonaba "lineal, aburrido,
+// sin vida" -- necesitaba mas que una voz distinta, necesitaba ENERGIA real.
+const OPENAI_STYLES = {
+  cheerful: "Speak like an upbeat, warm, genuinely excited friend who loves this " +
+    "conversation. Vary your pitch and pacing naturally -- speed up a little on " +
+    "exciting parts, add light emphasis on key words, use a real smile in your " +
+    "voice. Never sound flat, monotone, or like you are reading a script.",
+};
+async function openaiTts(text, env, rate, ttsVoice, style) {
   const key = env.OPENAI_API_KEY;
   if (!key) throw new Error("sin OPENAI_API_KEY");
   const body = {
@@ -751,6 +762,7 @@ async function openaiTts(text, env, rate, ttsVoice) {
     response_format: "mp3",
   };
   if (rate >= 0.5 && rate <= 1.5) body.speed = rate;
+  if (OPENAI_STYLES[style]) body.instructions = OPENAI_STYLES[style];
   const r = await fetch("https://api.openai.com/v1/audio/speech", {
     method: "POST",
     headers: { "Authorization": "Bearer " + key, "Content-Type": "application/json" },
@@ -784,6 +796,9 @@ async function handleTts(request, env, origin, controlarUsoFn) {
   // Voz OpenAI por PROFE (Megan=nova, Susan=shimmer, Mathias=onyx...). Si no viene
   // o es invalida, cae a la voz por defecto (alloy).
   const ttsVoice = OPENAI_VOICES.has(body.ttsVoice) ? body.ttsVoice : "";
+  // Tono de entrega (solo OpenAI): whitelist, nunca texto libre del cliente
+  // hacia la IA (ver OPENAI_STYLES arriba).
+  const style = OPENAI_STYLES[body.style] ? body.style : "";
   // Velocidad opcional (0.5-1.5). 0 = velocidad normal (no forzar).
   let rate = Number(body.rate);
   if (!(rate >= 0.5 && rate <= 1.5)) rate = 0;
@@ -798,7 +813,7 @@ async function handleTts(request, env, origin, controlarUsoFn) {
   //    La clave incluye la voz REAL usada (HD o Aura) y el rate (afectan el audio).
   //    Si OpenAI esta activo, la clave se namespacea a su voz -> audio consistente.
   const kv = env.AUDIO_KV;
-  const keyVoice = (env.OPENAI_API_KEY ? "openai:" + (ttsVoice || OPENAI_VOICE) : (isEn ? (hdEn || voice) : "es")) + "@" + (rate || "n");
+  const keyVoice = (env.OPENAI_API_KEY ? "openai:" + (ttsVoice || OPENAI_VOICE) + (style ? ":" + style : "") : (isEn ? (hdEn || voice) : "es")) + "@" + (rate || "n");
   let key = null;
   if (kv) {
     try {
@@ -844,7 +859,7 @@ async function handleTts(request, env, origin, controlarUsoFn) {
     // respaldo si OpenAI falla, no esta, o el alumno ya gasto su cupo pago.
     if (!economico && env.OPENAI_API_KEY) {
       try {
-        const audio = await openaiTts(text, env, rate, ttsVoice);
+        const audio = await openaiTts(text, env, rate, ttsVoice, style);
         if (audio) return store({ audio, engine: "openai", voice: ttsVoice || OPENAI_VOICE });
       } catch (e) {
         // Mismo motivo que en el chat: si no se loguea, un "sin saldo" en
@@ -874,7 +889,7 @@ async function handleTts(request, env, origin, controlarUsoFn) {
         if (audio) return store({ audio, engine: "azure-multi", voice: AZURE_VOICE });
       }
       if (env.OPENAI_API_KEY) {
-        const audio = await openaiTts(text, env, rate, ttsVoice);
+        const audio = await openaiTts(text, env, rate, ttsVoice, style);
         if (audio) return store({ audio, engine: "openai-multi", voice: ttsVoice || OPENAI_VOICE });
       }
       if (env.GOOGLE_TTS_KEY) {

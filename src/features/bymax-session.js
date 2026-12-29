@@ -94,6 +94,9 @@ function bubble(text, who, theme, big) {
  *   cuando la IA sugiere un ejercicio concreto (protocolo "PRACTICA:"). `apply`
  *   llena el input del chat con ese texto y le da foco -- para un boton tipo
  *   "Practicar esto ahora" en el panel lateral.
+ * @param {"cheerful"} [cfg.voiceStyle] - tono de entrega de la voz (solo OpenAI,
+ *   ver worker/bymax-worker.js::OPENAI_STYLES). Sin esto, la voz suena neutra
+ *   como siempre; pedido real para Mathias ("suena lineal, sin vida").
  */
 export function openBymaxSession(cfg) {
   const { mode = "conversation", topic = "general", level = "B1" } = cfg || {};
@@ -199,6 +202,10 @@ export function openBymaxSession(cfg) {
   }
   const name = cfg?.teacher || robotName();
   const ttsVoice = teacherVoice(cfg?.role || "course"); // voz distinta por profe
+  // Tono de entrega opcional (solo OpenAI, ver worker/bymax-worker.js::OPENAI_STYLES).
+  // Pedido real: Mathias sonaba "lineal, sin vida" -- quien abre la sesion decide
+  // si este profe habla con mas energia (ver features/speaking-assistant.js).
+  const voiceStyle = cfg?.voiceStyle || undefined;
   const targetLang = cfg?.targetLang || "en";      // idioma META de la sesion
   const micLang = micCode(targetLang);             // STT en el idioma META
   const langLabel = languageName(targetLang).toLowerCase();
@@ -348,7 +355,7 @@ export function openBymaxSession(cfg) {
           type: "button", title: "Escuchar", "aria-label": "Escuchar la consigna",
           class: "shrink-0 w-9 h-9 grid place-items-center rounded-full text-emerald-300 hover:bg-emerald-500/20 " +
             "focus:outline focus:outline-2 focus:outline-emerald-400",
-          onclick: () => speakSmart(text, { targetLang, ttsVoice }), html: ICONS.sound,
+          onclick: () => speakSmart(text, { targetLang, ttsVoice, style: voiceStyle }), html: ICONS.sound,
         })),
       el("p", { class: "text-slate-100 text-base sm:text-lg leading-relaxed whitespace-pre-line" }, text));
   }
@@ -395,12 +402,12 @@ export function openBymaxSession(cfg) {
           class: "inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 bg-slate-800/90 border " +
             "border-slate-700 text-emerald-200 text-sm hover:bg-slate-700 focus:outline focus:outline-2 focus:outline-emerald-400",
           "aria-label": "Escuchar de nuevo a " + name,
-          onclick: () => speakSmart(speakText, { targetLang, ttsVoice }),
+          onclick: () => speakSmart(speakText, { targetLang, ttsVoice, style: voiceStyle }),
         }, el("span", { class: "w-5 h-5 shrink-0", html: ICONS.sound }),
           name + " esta hablando... (toca para repetir)"));
       log.append(row);
       log.scrollTop = log.scrollHeight;
-      speakSmart(speakText, { targetLang, ttsVoice });
+      speakSmart(speakText, { targetLang, ttsVoice, style: voiceStyle });
       bymaxEmote("happy");
       talkFor(speakText);
       return;
@@ -412,7 +419,7 @@ export function openBymaxSession(cfg) {
         type: "button",
         class: "shrink-0 mt-1 inline-flex items-center justify-center w-8 h-8 rounded-full text-emerald-300 hover:bg-emerald-500/20",
         "aria-label": "Escuchar respuesta", title: "Escuchar",
-        onclick: () => speakSmart(speakText, { targetLang, ttsVoice }), html: ICONS.sound,
+        onclick: () => speakSmart(speakText, { targetLang, ttsVoice, style: voiceStyle }), html: ICONS.sound,
       }));
     // En el lienzo la consigna ya vive arriba (taskSlot): no se repite en el chat.
     if (!canvas) log.append(row);
@@ -453,7 +460,7 @@ export function openBymaxSession(cfg) {
     }
     log.scrollTop = log.scrollHeight;
     // speakSmart: una sola voz fluida (multilingue Azure si esta activa, o mono).
-    speakSmart(speakText, { targetLang, ttsVoice });
+    speakSmart(speakText, { targetLang, ttsVoice, style: voiceStyle });
     // La mascota reacciona: brinco corto de alegria + boca en movimiento.
     bymaxEmote("happy");
     talkFor(speakText);
