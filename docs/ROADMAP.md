@@ -265,6 +265,17 @@ Version actual: **v0.386.0**  ·  Ultima actualizacion del roadmap: 2026-11-30
 
 ## Enviado recientemente (resumen — detalle en BITACORA.md)
 
+- [x] **v0.393.0 — 3 carriles mas en la unidad: actividades extra, bonos y verbos del tema.**
+      Pedido de Joshua: ademas del carril de competencias (v0.392.0), cada
+      grupo de la pantalla de unidad tiene su PROPIO carril horizontal con
+      flechas y titulo. 1) "Tu unidad (<nombre>)" -- las 6 competencias, con
+      el nombre real de la unidad en el titulo. 2) "Actividades extra" --
+      cuento, videollamada, input gramatical, pronunciacion/repaso (antes
+      grilla 2x2/4). 3) "Bonos" y "Verbos de este tema" -- las pastillas de
+      mazos opcionales (antes flex-wrap), utiles sobre todo en unidades con
+      muchos bonos. `miniPop()` ajustado a `w-full h-full` para llenar su
+      celda de ancho fijo dentro del carril.
+
 - [x] **v0.392.0 — El carril de competencias va SOLO dentro de la unidad, con flechas.**
       Correccion de Joshua sobre v0.391.0: el carril de habilidades NO debe
       vivir en Inicio ni en "Tu curso" (ahi solo va el mosaico de unidades) --
