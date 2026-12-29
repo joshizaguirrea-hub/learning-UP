@@ -204,16 +204,26 @@ export function unitContent(unit, progressMap, user, bonusDone = new Set()) {
   // + delay escalonado) para sentirse vivas, no una lista de tramites.
   const requiredRow = requiredPopsRow(unit, progressMap, bonusDone, requiredDeckIds);
 
+  // Boletin + Cuaderno, tambien en carril (mismo formato que los demas,
+  // pedido de Joshua) y AL FINAL de la pantalla: son el cierre/repaso de la
+  // unidad, no un tramite a mitad de camino.
+  const summary = el("section", { class: "mt-6 space-y-2" },
+    el("p", { class: "text-xs uppercase tracking-wide text-slate-500 px-0.5" }, "Resumen de la unidad"),
+    carousel(
+      [boletinButton(unit, progressMap, user), notebookButton(unit, user)]
+        .map((btn) => el("div", { class: "shrink-0 w-64 sm:w-72" }, btn)),
+      { ariaLabel: "Resumen de la unidad" },
+    ));
+
   return el("div", {},
     hero,
     coach.caja,
     list,
     requiredRow,
     extras,
-    boletinButton(unit, progressMap, user),
-    notebookButton(unit, user),
     topicVerbsPops,
-    bonusPops);
+    bonusPops,
+    summary);
 }
 
 /**
@@ -282,7 +292,7 @@ export async function maybeShowUnitReport(unit, user) {
 function notebookButton(unit, user) {
   return el("button", {
     type: "button",
-    class: "mt-3 w-full flex items-center justify-center gap-2 rounded-2xl px-4 py-3 font-semibold text-white shadow-lg " +
+    class: "w-full h-full flex items-center justify-center gap-2 rounded-2xl px-4 py-3 font-semibold text-white shadow-lg " +
       "bg-gradient-to-r from-emerald-600 to-teal-700 hover:brightness-110 focus:outline focus:outline-2 focus:outline-white/70",
     onclick: () => openNotebook(unit, user),
     "aria-label": "Abrir el cuaderno de la unidad (errores, vocabulario y pronombres)",
@@ -301,7 +311,7 @@ function boletinButton(unit, progressMap, user) {
   };
   return el("button", {
     type: "button",
-    class: "mt-5 w-full flex items-center justify-center gap-2 rounded-2xl px-4 py-3 font-semibold text-white shadow-lg " +
+    class: "w-full h-full flex items-center justify-center gap-2 rounded-2xl px-4 py-3 font-semibold text-white shadow-lg " +
       "hover:brightness-110 focus:outline focus:outline-2 focus:outline-white/70 " +
       (complete ? "bg-gradient-to-r from-emerald-500 to-teal-600" : "bg-gradient-to-r from-sky-600 to-indigo-700"),
     onclick: open,
