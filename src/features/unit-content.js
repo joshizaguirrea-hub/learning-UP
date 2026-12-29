@@ -128,11 +128,13 @@ export function unitContent(unit, progressMap, user, bonusDone = new Set()) {
   // envuelven en un ancho fijo -- activityBanner es w-full por diseño (se usa
   // asi en ningun otro lado mas que aqui, ver grep), asi que w-full solo
   // necesita un contenedor con ancho propio para convertirse en tarjeta de
-  // carril en vez de barra completa.
+  // carril en vez de barra completa. w-80 sm:w-96 (no w-72 sm:w-80): da
+  // sitio real al titulo+subtitulo mas largos (ver line-clamp-2 en
+  // activityBanner) sin que se vean amontonados ni de tamanos distintos.
   const list = el("section", { class: "space-y-2" },
     el("p", { class: "text-xs uppercase tracking-wide text-slate-500 px-0.5" }, "Tu unidad (" + unit.title + ")"),
     carousel(
-      ORBIT.map((key) => el("div", { class: "shrink-0 w-72 sm:w-80" },
+      ORBIT.map((key) => el("div", { class: "shrink-0 w-80 sm:w-96" },
         skillCard(key, unit, progressMap, user, onSkillDone))),
       { ariaLabel: "Competencias de esta unidad" },
     ));

@@ -238,7 +238,12 @@ export function activityBanner({ href, onClick, grad, icon, watermark, title, su
       }),
       el("div", { class: "min-w-0 flex-1" },
         el("h3", { class: "text-white font-black text-sm sm:text-lg leading-tight drop-shadow truncate" }, title),
-        el("p", { class: "text-white/85 text-[11px] sm:text-sm mt-0.5 leading-snug truncate" }, subtitle)),
+        // line-clamp-2 (no truncate de una linea): dentro de un carril la
+        // tarjeta es mas angosta que "a todo el ancho" de antes, y subtitulos
+        // largos ("Gramatica y estructuras", "Comprension de lectura") se
+        // cortaban a la mitad ("Comprens..."). Pedido de Joshua: que se vean
+        // completos y todas las tarjetas del mismo tamano.
+        el("p", { class: "text-white/85 text-[11px] sm:text-sm mt-0.5 leading-snug line-clamp-2" }, subtitle)),
       done
         ? el("span", { class: "shrink-0 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-emerald-500/90 text-white grid place-items-center shadow", html: ICONS.check })
         : isLocked
@@ -250,7 +255,9 @@ export function activityBanner({ href, onClick, grad, icon, watermark, title, su
   ];
 
   const cls =
-    "group relative w-full overflow-hidden rounded-2xl sm:rounded-3xl h-24 sm:h-28 " +
+    // Mas alta que antes (h-28 sm:h-32, no h-24 sm:h-28): le da sitio al
+    // subtitulo para 2 lineas (line-clamp-2, ver arriba) en vez de cortarse.
+    "group relative w-full overflow-hidden rounded-2xl sm:rounded-3xl h-28 sm:h-32 " +
     (isLocked ? cardFrameLocked() + " cursor-not-allowed " : cardFrame()) +
     "focus:outline focus:outline-2 focus:outline-white/70";
 
