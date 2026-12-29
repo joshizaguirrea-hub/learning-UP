@@ -265,6 +265,15 @@ Version actual: **v0.386.0**  ·  Ultima actualizacion del roadmap: 2026-11-30
 
 ## Enviado recientemente (resumen — detalle en BITACORA.md)
 
+- [x] **v0.396.0 — Boletin y Cuaderno quedan del mismo alto en su carril.**
+      Joshua reporto que seguian viendose dispares tras v0.395.0 (el carril de
+      competencias ya quedo bien, pero "Resumen de la unidad" no): "Boletin de
+      la unidad (resumen)" se parte en 2 lineas y "Cuaderno de la unidad" en
+      1, y sin una altura FIJA en el contenedor cada boton media lo que media
+      su propio texto. Se agrega `h-20 sm:h-24` a la celda del carril en
+      `unit-content.js`: ahora ambos botones quedan exactamente del mismo
+      alto, con su contenido centrado.
+
 - [x] **v0.395.0 — Las tarjetas de competencias ya no truncan texto, mismo tamano.**
       Pedido de Joshua: en el carril "Tu unidad", subtitulos largos (Gramatica
       y estructuras, Comprension de lectura, Comprension auditiva) se
