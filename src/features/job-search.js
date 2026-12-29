@@ -26,6 +26,7 @@ import { searchJobs } from "../services/jobs.js";
 import { askBymax } from "../services/bymax-ai.js";
 import { buildJobMatchPrompt, parseJobMatch } from "../core/job-match.js";
 import { buildJobQueriesPrompt, parseJobQueries } from "../core/job-queries.js";
+import { externalSearchLinks } from "../core/job-links.js";
 import { getStudentProfile, updateStudentProfile } from "../services/profiles.js";
 
 const PANEL = "bg-slate-900 border border-slate-800 rounded-2xl";
@@ -190,23 +191,27 @@ async function runSearch(state, box) {
     return;
   }
   if (!jobs.length) {
-    box.replaceChildren(panelMessage("No encontre vacantes con esos filtros. Prueba con otro puesto o ubicacion."));
+    box.replaceChildren(
+      panelMessage("No encontre vacantes con esos filtros. Prueba con otro puesto o ubicacion."),
+      sourcesPanel([{ role: state.role, location: state.location }]));
     return;
   }
 
-  await showJobs(state, box, jobs);
+  await showJobs(state, box, jobs, { searches: [{ role: state.role, location: state.location }] });
 }
 
 /** Pinta las vacantes: con CV las ordena por match; sin CV solo las lista.
- * `intro` (opcional) va al inicio del resumen, ej. las busquedas que uso la IA. */
-async function showJobs(state, box, jobs, intro = "") {
+ * Opciones: `intro` va al inicio del resumen; `searches` son las busquedas para
+ * los enlaces a otras fuentes. */
+async function showJobs(state, box, jobs, { intro = "", searches = [] } = {}) {
   const prefix = intro ? `${intro} \u00b7 ` : "";
   const cvText = state.cvText.trim();
   if (!cvText) {
     // Sin CV: nada que ordenar. Cada vacante con su boton manual de siempre.
     box.replaceChildren(
       el("p", { class: "text-sm text-slate-400" }, `${prefix}${jobs.length} vacantes encontradas`),
-      ...jobs.map((j) => jobCard(j, state)));
+      ...jobs.map((j) => jobCard(j, state)),
+      sourcesPanel(searches));
     return;
   }
 
@@ -220,7 +225,8 @@ async function showJobs(state, box, jobs, intro = "") {
   box.replaceChildren(
     el("p", { class: "text-sm text-slate-400" },
       `${prefix}${jobs.length} vacantes encontradas \u00b7 ordenadas de mejor a peor match`),
-    ...scored.map(({ job, match, error: e }) => jobCard(job, state, { match, error: e })));
+    ...scored.map(({ job, match, error: e }) => jobCard(job, state, { match, error: e })),
+    sourcesPanel(searches));
 }
 
 /** Busca una de las busquedas de la IA. Si la ciudad no trae nada (JSearch casi
@@ -253,11 +259,15 @@ async function runRecommend(state, box) {
   const jobs = mergeJobs(results.flatMap((r) => r.jobs || []));
   if (!jobs.length) {
     const firstError = results.find((r) => r.error)?.error;
-    box.replaceChildren(panelMessage(
-      firstError || `No encontre vacantes para: ${queries.map((q) => q.role).join(" + ")}. Prueba el buscador manual.`));
+    box.replaceChildren(
+      panelMessage(firstError || `No encontre vacantes para: ${queries.map((q) => q.role).join(" + ")}. Prueba el buscador manual.`),
+      sourcesPanel(queries));
     return;
   }
-  await showJobs(state, box, jobs, `Busquedas: ${queries.map((q) => q.role).join(" + ")}`);
+  await showJobs(state, box, jobs, {
+    intro: `Busquedas: ${queries.map((q) => q.role).join(" + ")}`,
+    searches: queries,
+  });
 }
 
 /** Quita vacantes repetidas (misma id, o mismo titulo + empresa + lugar). */
@@ -275,6 +285,22 @@ function mergeJobs(list) {
 function panelMessage(text, tone = "text-slate-400") {
   return el("div", { class: PANEL + " p-5 text-center" },
     el("p", { class: `${tone} text-sm` }, text));
+}
+
+/** Enlaces a otras fuentes (Google Jobs, LinkedIn, Indeed, Computrabajo). Solo
+ * abren la busqueda en pestana nueva: no scrapeamos esos sitios. */
+function sourcesPanel(searches) {
+  const links = searches.flatMap((s) => externalSearchLinks(s));
+  if (!links.length) return el("span", { hidden: "" });
+  return el("div", { class: PANEL + " p-5 space-y-3" },
+    el("p", { class: "text-xs uppercase tracking-wide text-slate-500" },
+      "Busca tambien en otras fuentes (se abren en pestana nueva)"),
+    el("ul", { class: "flex flex-wrap gap-2" }, ...links.map((link) => el("li", {},
+      el("a", {
+        href: link.url, target: "_blank", rel: "noopener noreferrer",
+        class: "inline-block text-sm border border-emerald-500/40 bg-emerald-500/10 text-emerald-200 " +
+          "px-3 py-1.5 rounded-lg hover:bg-emerald-500/20 focus:outline focus:outline-2 focus:outline-emerald-400",
+      }, link.label)))));
 }
 
 /** Pide el match a la IA (puro, sin tocar el DOM) -- usado por el modo
