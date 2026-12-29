@@ -8,12 +8,9 @@
  *  2) Resultados de services/jobs.js (Worker -> JSearch).
  *
  * MATCH AUTOMATICO (pedido real: "esto sera clave para la aplicacion"): si
- * pegaste tu CV, la app analiza las primeras AUTO_MATCH_LIMIT vacantes contra
- * tu CV y las ordena de mejor a peor match SOLA -- no hace falta pedirlo
- * vacante por vacante. El resto (si hay mas resultados) se muestra con el
- * boton manual "Ver match", para no disparar una llamada de IA por cada una
- * de las 20 vacantes de golpe (cuidar el cupo diario del Worker).
- * Sin CV pegado, todas las vacantes se muestran con el boton manual de siempre.
+ * pegaste tu CV, la app analiza TODAS las vacantes encontradas contra tu CV y
+ * las ordena de mejor a peor match SOLA -- no hace falta pedirlo vacante por
+ * vacante. Sin CV pegado, las vacantes se muestran con el boton manual de siempre.
  *
  * PRIVACIDAD: el CV es EFIMERO por defecto (vive en memoria mientras la pantalla
  * esta abierta). Solo se guarda si el alumno pulsa "Guardar en mi cuenta"
@@ -40,10 +37,6 @@ const MODALITIES = [
   { id: "hybrid", label: "Hibrido" },
   { id: "onsite", label: "Presencial" },
 ];
-// Tope de vacantes que se analizan SOLAS por busqueda (cuida el cupo diario de
-// IA del Worker: cada match es una peticion real). El resto queda con el
-// boton manual, no se esconde.
-const AUTO_MATCH_LIMIT = 8;
 
 export async function renderJobSearch(container, user) {
   const profile = await getStudentProfile(user.id);
@@ -217,21 +210,17 @@ async function showJobs(state, box, jobs, intro = "") {
     return;
   }
 
-  // CON CV: match AUTOMATICO de las primeras AUTO_MATCH_LIMIT, ordenadas de
-  // mejor a peor. El resto (si hay) se muestra abajo con el boton manual.
-  const toScore = jobs.slice(0, AUTO_MATCH_LIMIT);
-  const rest = jobs.slice(AUTO_MATCH_LIMIT);
+  // CON CV: match AUTOMATICO de TODAS las vacantes encontradas, ordenadas de
+  // mejor a peor. (Periodo de prueba: sin tope; el cupo real lo cuida el Worker.)
   box.replaceChildren(el("p", { class: "text-slate-400 text-center py-6" },
-    `Analizando compatibilidad de ${toScore.length} vacantes con tu CV...`));
-  const scored = await Promise.all(toScore.map((j) => scoreJob(j, cvText)));
+    `Analizando compatibilidad de ${jobs.length} vacantes con tu CV...`));
+  const scored = await Promise.all(jobs.map((j) => scoreJob(j, cvText)));
   scored.sort((a, b) => (b.match ? b.match.score : -1) - (a.match ? a.match.score : -1));
 
   box.replaceChildren(
     el("p", { class: "text-sm text-slate-400" },
-      `${prefix}${jobs.length} vacantes encontradas` +
-      (rest.length ? ` \u00b7 match autom\u00e1tico en las primeras ${toScore.length}, ordenadas de mejor a peor` : " \u00b7 ordenadas de mejor a peor match")),
-    ...scored.map(({ job, match, error: e }) => jobCard(job, state, { match, error: e })),
-    ...rest.map((j) => jobCard(j, state)));
+      `${prefix}${jobs.length} vacantes encontradas \u00b7 ordenadas de mejor a peor match`),
+    ...scored.map(({ job, match, error: e }) => jobCard(job, state, { match, error: e })));
 }
 
 /** "Recomiendame vacantes": la IA lee tu CV y arma 2 busquedas; juntamos los
