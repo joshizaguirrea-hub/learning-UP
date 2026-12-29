@@ -37,22 +37,25 @@
   <section class="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 sm:p-5 mb-8">
     <h2 class="font-bold text-amber-200">Que arregla este despliegue</h2>
     <p class="mt-1.5 text-sm text-amber-100/90 leading-relaxed">
-      <b>1) Mathias habla con mas energia (nuevo).</b> Pedido real: su voz sonaba
+      <b>1) Mathias cambia de voz (nueva).</b> Pedido real: "necesito una voz mas
+      alegre, dinamica". Paso de "onyx" (grave, plana) a "ash", la voz OpenAI mas
+      dinamica de las disponibles. Solo Mathias cambia; Megan y Susan siguen igual.<br>
+      <b>2) Mathias habla con mas energia.</b> Pedido real: su voz sonaba
       "lineal, aburrida, sin vida". Ahora, al hablar en "Habla con Mathias", OpenAI
       TTS recibe una instruccion de tono alegre y dinamico (parametro nuevo, solo
       para esta pantalla -- la Entrevista y las clases siguen con su tono normal).<br>
-      <b>2) Mathias suena menos robotico al saludar.</b> Bug real: el saludo de
+      <b>3) Mathias suena menos robotico al saludar.</b> Bug real: el saludo de
       "Habla con Mathias" enumeraba las 3 opciones completas ("Podemos conversar
       libremente sobre..., o tambien puedo ayudarte con...") como un menu leido
       de corrido. Ahora saluda corto y casual, con 1-2 ejemplos sueltos, no una
       lista exhaustiva.<br>
-      <b>3) Busca empleo (nuevo).</b> Endpoint <code>/jobs</code>: busca vacantes reales
+      <b>4) Busca empleo (nuevo).</b> Endpoint <code>/jobs</code>: busca vacantes reales
       (JSearch) y calcula el match contra tu CV. Necesita el secret <code>RAPIDAPI_KEY</code>
       (ver worker/README.md, "Busca empleo") -- sin el, esa pantalla avisa con un error claro.<br>
-      <b>4) Mathias (Habla libre) ya no deja la guia lateral vacia.</b> Ahora marca
+      <b>5) Mathias (Habla libre) ya no deja la guia lateral vacia.</b> Ahora marca
       "PUNTO_CLAVE:" (ideas a recordar) y "PRACTICA:" (ejercicios sugeridos, con boton
       para llenarlos solo) -- antes solo Gramatica tenia ese panel con contenido real.<br>
-      <b>5) VOCAB ya no marca gramatica como si fuera vocabulario.</b> Bug real: Mathias
+      <b>6) VOCAB ya no marca gramatica como si fuera vocabulario.</b> Bug real: Mathias
       etiquetaba "have"/"has" o "past participle" como VOCAB, con traducciones sin sentido
       ("have" = "he/hemos"). Ahora VOCAB es solo para palabras de CONTENIDO reales.
     </p>
@@ -126,7 +129,7 @@
     <div class="flex items-center gap-3 px-4 py-3 bg-slate-900 border-b border-slate-700 sticky top-0 z-10">
       <div class="flex-1 min-w-0">
         <p class="font-semibold text-white text-sm truncate">worker/bymax-worker.js</p>
-        <p class="text-xs text-slate-500">1494 lineas &middot; 79.2 KB &middot; commit 4db10e9 2026-12-28</p>
+        <p class="text-xs text-slate-500">1494 lineas &middot; 79.2 KB &middot; commit bb11100 2026-12-28</p>
       </div>
       <button id="copy" type="button"
         class="shrink-0 px-4 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-semibold
@@ -934,7 +937,7 @@ async function handleTts(request, env, origin, controlarUsoFn) {
   // Voz Google Chirp3-HD ingles (Worker nuevo): solo se acepta el patron oficial.
   const voiceHd = typeof body.voiceHd === &quot;string&quot; &amp;&amp; /^en-US-Chirp3-HD-[A-Za-z]+$/.test(body.voiceHd) ? body.voiceHd : &quot;&quot;;
   const gender = body.gender === &quot;M&quot; ? &quot;M&quot; : &quot;F&quot;;
-  // Voz OpenAI por PROFE (Megan=nova, Susan=shimmer, Mathias=onyx...). Si no viene
+  // Voz OpenAI por PROFE (Megan=nova, Mathias=ash, Susan=nova). Si no viene
   // o es invalida, cae a la voz por defecto (alloy).
   const ttsVoice = OPENAI_VOICES.has(body.ttsVoice) ? body.ttsVoice : &quot;&quot;;
   // Tono de entrega (solo OpenAI): whitelist, nunca texto libre del cliente
@@ -1634,7 +1637,7 @@ export default {
   </section>
 
   <footer class="mt-6 text-center text-xs text-slate-600">
-    Generado el 28/12/2026 23:04 por <code>tools/gen_worker_page.py</code> &middot;
+    Generado el 28/12/2026 23:07 por <code>tools/gen_worker_page.py</code> &middot;
     no edites este archivo a mano: vuelve a correr el script.
   </footer>
 </main>

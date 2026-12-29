@@ -796,7 +796,7 @@ async function handleTts(request, env, origin, controlarUsoFn) {
   // Voz Google Chirp3-HD ingles (Worker nuevo): solo se acepta el patron oficial.
   const voiceHd = typeof body.voiceHd === "string" && /^en-US-Chirp3-HD-[A-Za-z]+$/.test(body.voiceHd) ? body.voiceHd : "";
   const gender = body.gender === "M" ? "M" : "F";
-  // Voz OpenAI por PROFE (Megan=nova, Susan=shimmer, Mathias=onyx...). Si no viene
+  // Voz OpenAI por PROFE (Megan=nova, Mathias=ash, Susan=nova). Si no viene
   // o es invalida, cae a la voz por defecto (alloy).
   const ttsVoice = OPENAI_VOICES.has(body.ttsVoice) ? body.ttsVoice : "";
   // Tono de entrega (solo OpenAI): whitelist, nunca texto libre del cliente

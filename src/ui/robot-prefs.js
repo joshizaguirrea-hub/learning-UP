@@ -106,7 +106,9 @@ export function teacherPortraitSrc(role = "course") {
 // El Worker valida estos nombres contra las voces de OpenAI.
 export const ROLE_TTS_VOICE = {
   course: "nova",      // Megan (mujer)
-  speaking: "onyx",    // Mathias (hombre, grave)
+  speaking: "ash",     // Mathias (hombre, la voz OpenAI mas dinamica/con vida
+                       // de las disponibles -- antes "onyx", mas grave y plana;
+                       // pedido real: "necesito una voz mas alegre, dinamica")
   interview: "nova",   // Susan (mujer, volviendo a nova como Megan)
 };
 
