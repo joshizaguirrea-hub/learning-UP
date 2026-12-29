@@ -265,6 +265,19 @@ Version actual: **v0.386.0**  ·  Ultima actualizacion del roadmap: 2026-11-30
 
 ## Enviado recientemente (resumen — detalle en BITACORA.md)
 
+- [x] **v0.391.0 — Carril de competencias por habilidad (Grammar, Vocabulary...).**
+      Pedido de Joshua, inspirado en la caratula de otra app: tarjetas de
+      colores por competencia ("Grammar Boost", "Word Mastery"). Resulto que
+      YA EXISTIA todo el motor -- `features/competency.js` (#/competencia/:skill)
+      y `data/skill-meta.js` (gradiente + icono + nombre por competencia) --
+      pero NINGUN boton de toda la app llevaba ahi, era una funcion huerfana.
+      Nuevo `features/skill-lane.js`: un solo componente con dos variantes
+      ("compact" en Inicio, "full" en Tu curso), mismo origen de datos
+      (SKILL_META) para no duplicar la lista de competencias. Se agrega
+      `comingSoon: true` a "literature" (unica competencia sin NINGUN
+      lesson.skills todavia, para cualquier nivel/idioma) y el carril la
+      excluye para no prometer una pantalla vacia.
+
 - [x] **v0.390.0 — Chat de ajustes en lenguaje natural para el CV generado.**
       Pedido de Joshua: "si veo que no se agrego mi nombre o mi correo, poder
       decirlo, igual que hablo contigo". Tras generar el CV de alta calidad
