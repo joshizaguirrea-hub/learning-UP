@@ -6,13 +6,18 @@
  * prompt para Bymax (askBymax). Resultado: contenido de CV en ingles + notas en
  * espanol, separados (sin spanglish).
  *
- * PRIVACIDAD: el CONTENIDO del CV (experiencia, logros, etc.) es EFIMERO -> NO
- * se guarda en la base ni en localStorage; vive solo en memoria mientras la
- * pantalla esta abierta. UNICA EXCEPCION, explicita y separada: los datos de
- * CONTACTO (correo/telefono/direccion) que el cliente confirme y guarde a
- * proposito en el flujo "CV de alta calidad" (ver detectContact() + boton
- * "Guardar en mi perfil" en showPro()) -- eso SI llega a student_profiles,
- * porque el cliente lo pidio con un click explicito, no por subir el archivo.
+ * PRIVACIDAD: el CONTENIDO del CV (experiencia, logros, etc.) es EFIMERO por
+ * defecto -> NO se guarda en la base ni en localStorage; vive solo en memoria
+ * mientras la pantalla esta abierta. DOS EXCEPCIONES, ambas explicitas y con
+ * un click de por medio (nunca automatico/silencioso):
+ *   1) Datos de CONTACTO (correo/telefono/direccion) que el cliente confirme
+ *      y guarde en el flujo "CV de alta calidad" (ver detectContact() + boton
+ *      "Guardar en mi perfil" en showPro()).
+ *   2) El CV MEJORADO completo (flujo "CV de alta calidad"): al terminar, se
+ *      le pregunta al cliente si quiere guardarlo (ver features/cv-save-guide.js
+ *      ::buildSaveGuideBox) en student_profiles.cv_text -- el MISMO campo que
+ *      usa "Busca empleo" (features/job-search.js). Si acepta, Mathias arma de
+ *      una vez una guia de puntos fuertes + plan de entrevista con ese CV.
  */
 import { getStudentProfile, updateStudentProfile } from "../services/profiles.js";
 import { ICONS } from "../ui/icons.js";
@@ -24,7 +29,8 @@ import { askBymax } from "../services/bymax-ai.js";
 import { bymaxAiEnabled } from "../config/bymax.js";
 import { extractTextFromFile } from "../ui/file-text.js";
 import { extractContactInfo, hasAnyContactInfo } from "../core/contact-extract.js";
-import { parseCv, printCv, downloadCvDoc } from "./cv-document.js";
+import { stripMd, buildResultBlock } from "./ai-result-block.js";
+import { buildSaveGuideBox } from "./cv-save-guide.js";
 import { getTeacherName } from "../ui/robot-prefs.js";
 
 // El CV es contexto de RECLUTAMIENTO -> habla el coach de entrevistas (Susan),
@@ -138,81 +144,6 @@ export const CV_MODES = [
   },
 ];
 
-export function stripMd(t) { return String(t).replace(/\*\*/g, "").replace(/[*_`]/g, "").replace(/^#+\s*/gm, ""); }
-
-/**
- * Bloque de resultado (copiar + descargar + texto) reutilizado por Pro y modos,
- * y por features/interview.js para el "Plan de preparacion de entrevista"
- * (mismo look, un solo punto de verdad para "como mostramos texto generado").
- */
-export function buildResultBlock(text) {
-  const pre = el("div", { class: "rounded-2xl bg-slate-950/60 border border-slate-800 p-4 whitespace-pre-wrap text-slate-100 text-sm leading-relaxed" }, text);
-  const copyBtn = el("button", { type: "button",
-    class: "inline-flex items-center gap-2 border border-indigo-500/40 bg-indigo-500/10 text-indigo-200 px-3 py-2 rounded-xl hover:bg-indigo-500/20",
-    onclick: async () => {
-      try { await navigator.clipboard.writeText(text); copyBtn.lastChild.textContent = "Copiado!"; setTimeout(() => (copyBtn.lastChild.textContent = "Copiar"), 1500); }
-      catch { copyBtn.lastChild.textContent = "No se pudo"; }
-    } },
-    el("span", { class: "w-5 h-5", html: ICONS.check }), el("span", {}, "Copiar"));
-  const dlBtn = el("button", { type: "button",
-    class: "inline-flex items-center gap-2 border border-slate-600 bg-slate-700/30 text-slate-300 px-3 py-2 rounded-xl hover:bg-slate-700/50",
-    onclick: () => {
-      // Descarga efimera: genera el .txt en el navegador; el CV nunca sale del equipo.
-      const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const a = el("a", { href: url, download: "CV_Learning_UP.txt" });
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      dlBtn.lastChild.textContent = "Descargado!"; setTimeout(() => (dlBtn.lastChild.textContent = "Texto plano"), 1500);
-    } },
-    el("span", { class: "w-5 h-5", html: ICONS.download || ICONS.check }), el("span", {}, "Texto plano"));
-
-  return el("div", { class: "space-y-2" },
-    el("div", { class: "flex flex-wrap justify-end gap-2" },
-      ...documentButtons(text), dlBtn, copyBtn), pre);
-}
-
-/**
- * Botones que entregan el CV como DOCUMENTO, no como texto suelto.
- *
- * Antes la unica salida era un .txt. Nadie manda un .txt a un reclutador: el
- * usuario tenia que copiarlo a Word y maquetarlo, que es justo el trabajo que
- * venia a ahorrarse. Ahora puede imprimir a PDF o bajar un .doc editable.
- *
- * Si el parser no reconoce la estructura, estos botones NO se pintan y queda
- * el texto plano de siempre: mejor una salida menos que un PDF roto.
- */
-function documentButtons(text) {
-  let cv;
-  try {
-    cv = parseCv(text);
-  } catch (e) {
-    console.warn("[cv] no pude estructurar el CV:", e);
-    return [];
-  }
-  if (!cv.secciones.length) return [];
-
-  const pdfBtn = el("button", { type: "button",
-    class: "inline-flex items-center gap-2 bg-gradient-to-r from-emerald-500 to-teal-600 " +
-      "text-white font-semibold px-4 py-2 rounded-xl hover:brightness-110 " +
-      "focus:outline focus:outline-2 focus:outline-emerald-300",
-    onclick: () => printCv(cv) },
-    el("span", { class: "w-5 h-5", html: ICONS.download || ICONS.check }),
-    el("span", {}, "Guardar PDF"));
-
-  const docBtn = el("button", { type: "button",
-    class: "inline-flex items-center gap-2 border border-sky-500/40 bg-sky-500/10 " +
-      "text-sky-200 px-3 py-2 rounded-xl hover:bg-sky-500/20",
-    onclick: () => {
-      downloadCvDoc(cv);
-      docBtn.lastChild.textContent = "Descargado!";
-      setTimeout(() => (docBtn.lastChild.textContent = "Word (.doc)"), 1500);
-    } },
-    el("span", { class: "w-5 h-5", html: ICONS.download || ICONS.check }),
-    el("span", {}, "Word (.doc)"));
-
-  return [pdfBtn, docBtn];
-}
 /**
  * Aviso de que el CV completo YA aplica los 10 puntos de la lista de abajo.
  *
@@ -440,7 +371,9 @@ export async function renderCvCoach(container, user) {
       genBtn.disabled = false;
       if (error || !answer) { status.textContent = error || "No pude generarlo ahora. Vuelve a intentarlo en un momento."; return; }
       status.textContent = "Listo. Revisa, ajusta los placeholders y copialo.";
-      out.replaceChildren(buildResultBlock(stripMd(answer)));
+      const cleaned = stripMd(answer);
+      out.replaceChildren(buildResultBlock(cleaned),
+        buildSaveGuideBox({ userId: user?.id, text: cleaned, jobTitle: v.jobTitle, level }));
     }
 
     const backBtn = el("button", { type: "button",

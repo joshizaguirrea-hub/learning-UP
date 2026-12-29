@@ -15,7 +15,7 @@ import { currentUser } from "./auth.js";
 /**
  * Pregunta al profe IA.
  * @param {object} p - { mode, topic, level, question, history, role }
- *   `role`: "course" (Megan) | "speaking" (Mathias) | "interview" (Lucien).
+ *   `role`: "course" (Megan) | "speaking" (Mathias) | "interview" (Susan).
  *   `examplesInTargetLang`: true SOLO cuando se pide generar frases de
  *   EJEMPLO completas en el idioma meta (vocab-class.js/bonus.js: "Ejemplos
  *   en contexto") -- anula la regla general del Worker de "responde siempre

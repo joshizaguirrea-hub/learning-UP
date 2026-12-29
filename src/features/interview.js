@@ -15,7 +15,7 @@
  * pegado al momento -- fortalezas a resaltar, preguntas probables, historias
  * STAR y temas a repasar (ver core/interview-plan.js::buildInterviewPlanPrompt
  * y renderSetup() mas abajo). Reusa el mismo bloque de resultado que CV Coach
- * (features/cv-coach.js::buildResultBlock) para no duplicar UI.
+ * (features/ai-result-block.js::buildResultBlock) para no duplicar UI.
  */
 import { el } from "../ui/dom.js";
 import { teacherName } from "../ui/robot.js";
@@ -30,7 +30,7 @@ import { askBymax } from "../services/bymax-ai.js";
 import { bymaxAiEnabled } from "../config/bymax.js";
 import { getStudentProfile } from "../services/profiles.js";
 import { buildInterviewPlanPrompt } from "../core/interview-plan.js";
-import { buildResultBlock, stripMd } from "./cv-coach.js";
+import { buildResultBlock, stripMd } from "./ai-result-block.js";
 import { ICONS } from "../ui/icons.js";
 import { recordSpeakingScore } from "../core/speaking-score.js";
 import { recordInterview, setNextAppointment, downloadIcs, lastImprovements } from "../core/interview-log.js";
