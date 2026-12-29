@@ -737,6 +737,44 @@ async function azureTts(text, env, rate) {
   return abToBase64(await r.arrayBuffer());
 }
 
+// VOZ EMOCIONAL (hibrido, SOLO ingles puro): voz Azure "Standard" con estilo de
+// emocion REAL via SSML (mstts:express-as) -- a diferencia de AZURE_VOICE de
+// arriba (Multilingue), esta SI tiene "cheerful"/"excited"/etc., pero es
+// MONOLINGUE en ingles. Por eso SOLO se usa cuando el turno es ingles puro
+// (lang === "en", sin espanol mezclado): el espanol sigue con la voz de
+// siempre (OpenAI), para no sonar "gringo" explicando en espanol. El cambio de
+// motor pasa SIEMPRE entre turnos completos, nunca a mitad de una frase --
+// pegar dos voces distintas dentro de la misma oracion si se notaria.
+// Pedido real: "Mathias suena lineal, sin vida" y las instrucciones de tono de
+// OpenAI (ver OPENAI_STYLES) no fueron suficientes.
+const AZURE_STYLED_VOICE = "en-US-GuyNeural"; // voz Standard con soporte amplio de estilos
+const AZURE_EXPRESS_STYLES = { cheerful: "cheerful" };
+async function azureStyledTts(text, env, rate, style) {
+  const key = env.AZURE_TTS_KEY;
+  const region = env.AZURE_TTS_REGION;
+  if (!key || !region) throw new Error("sin AZURE_TTS_KEY/REGION");
+  const azStyle = AZURE_EXPRESS_STYLES[style];
+  if (!azStyle) throw new Error("estilo Azure invalido");
+  const url = `https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`;
+  const useRate = rate >= 0.5 && rate <= 1.5;
+  const body = xmlEscape(text);
+  const inner = useRate ? `<prosody rate="${Math.round((rate - 1) * 100)}%">${body}</prosody>` : body;
+  const ssml = `<speak version='1.0' xml:lang='en-US' xmlns:mstts='https://www.w3.org/2001/mstts'>` +
+    `<voice name='${AZURE_STYLED_VOICE}'><mstts:express-as style='${azStyle}'>${inner}</mstts:express-as></voice></speak>`;
+  const r = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Ocp-Apim-Subscription-Key": key,
+      "Content-Type": "application/ssml+xml",
+      "X-Microsoft-OutputFormat": "audio-24khz-48kbitrate-mono-mp3",
+      "User-Agent": "learning-up",
+    },
+    body: ssml,
+  });
+  if (!r.ok) throw new Error("azure-styled " + r.status + " " + (await r.text().catch(() => "")).slice(0, 120));
+  return abToBase64(await r.arrayBuffer());
+}
+
 // VOZ MULTILINGUE alternativa 1: OpenAI TTS (gpt-4o-mini-tts). Una sola voz muy
 // natural que lee texto mixto es+en y cambia de idioma sola. Requiere secret
 // OPENAI_API_KEY. Devuelve base64 mp3.
@@ -816,7 +854,14 @@ async function handleTts(request, env, origin, controlarUsoFn) {
   //    La clave incluye la voz REAL usada (HD o Aura) y el rate (afectan el audio).
   //    Si OpenAI esta activo, la clave se namespacea a su voz -> audio consistente.
   const kv = env.AUDIO_KV;
-  const keyVoice = (env.OPENAI_API_KEY ? "openai:" + (ttsVoice || OPENAI_VOICE) + (style ? ":" + style : "") : (isEn ? (hdEn || voice) : "es")) + "@" + (rate || "n");
+  // El hibrido (ver azureStyledTts arriba) solo aplica a ingles PURO con estilo
+  // "cheerful": espanol y texto mixto siguen con OpenAI de siempre. Se decide
+  // ACA (antes de armar la clave de cache) para que un mismo texto en espanol
+  // vs en ingles nunca comparta cache entre motores distintos.
+  const useAzureStyled = isEn && AZURE_EXPRESS_STYLES[style] && env.AZURE_TTS_KEY && env.AZURE_TTS_REGION;
+  const keyVoice = useAzureStyled
+    ? "azure-styled:" + AZURE_STYLED_VOICE + ":" + style + "@" + (rate || "n")
+    : (env.OPENAI_API_KEY ? "openai:" + (ttsVoice || OPENAI_VOICE) + (style ? ":" + style : "") : (isEn ? (hdEn || voice) : "es")) + "@" + (rate || "n");
   let key = null;
   if (kv) {
     try {
@@ -855,6 +900,18 @@ async function handleTts(request, env, origin, controlarUsoFn) {
   };
 
   try {
+    // HIBRIDO: ingles puro con estilo "cheerful" -> Azure Standard con emocion
+    // REAL (ver azureStyledTts arriba). Si falla, cae al MOTOR PRINCIPAL de
+    // abajo (OpenAI) -- el alumno nunca se queda sin audio por esto.
+    if (!economico && useAzureStyled) {
+      try {
+        const audio = await azureStyledTts(text, env, rate, style);
+        if (audio) return store({ audio, engine: "azure-styled", voice: AZURE_STYLED_VOICE });
+      } catch (e) {
+        console.warn("[bymax] Azure styled fallo, cayendo a OpenAI:", e && e.message ? e.message : e);
+      }
+    }
+
     // MOTOR PRINCIPAL: OpenAI TTS (gpt-4o-mini-tts). Es la voz que queremos en
     // TODA la app: ingles, espanol y texto mixto, con UNA sola voz natural. Si
     // esta configurado (OPENAI_API_KEY), se usa SIEMPRE que NO sea modo

@@ -114,27 +114,27 @@ TEMPLATE = """<!doctype html>
   <section class="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 sm:p-5 mb-8">
     <h2 class="font-bold text-amber-200">Que arregla este despliegue</h2>
     <p class="mt-1.5 text-sm text-amber-100/90 leading-relaxed">
-      <b>1) Mathias cambia de voz (nueva).</b> Pedido real: "necesito una voz mas
-      alegre, dinamica". Paso de "onyx" (grave, plana) a "ash", la voz OpenAI mas
-      dinamica de las disponibles. Solo Mathias cambia; Megan y Susan siguen igual.<br>
-      <b>2) Mathias habla con mas energia.</b> Pedido real: su voz sonaba
-      "lineal, aburrida, sin vida". Ahora, al hablar en "Habla con Mathias", OpenAI
-      TTS recibe una instruccion de tono alegre y dinamico (parametro nuevo, solo
-      para esta pantalla -- la Entrevista y las clases siguen con su tono normal).<br>
-      <b>3) Mathias suena menos robotico al saludar.</b> Bug real: el saludo de
-      "Habla con Mathias" enumeraba las 3 opciones completas ("Podemos conversar
-      libremente sobre..., o tambien puedo ayudarte con...") como un menu leido
-      de corrido. Ahora saluda corto y casual, con 1-2 ejemplos sueltos, no una
-      lista exhaustiva.<br>
-      <b>4) Busca empleo (nuevo).</b> Endpoint <code>/jobs</code>: busca vacantes reales
-      (JSearch) y calcula el match contra tu CV. Necesita el secret <code>RAPIDAPI_KEY</code>
-      (ver worker/README.md, "Busca empleo") -- sin el, esa pantalla avisa con un error claro.<br>
-      <b>5) Mathias (Habla libre) ya no deja la guia lateral vacia.</b> Ahora marca
-      "PUNTO_CLAVE:" (ideas a recordar) y "PRACTICA:" (ejercicios sugeridos, con boton
-      para llenarlos solo) -- antes solo Gramatica tenia ese panel con contenido real.<br>
-      <b>6) VOCAB ya no marca gramatica como si fuera vocabulario.</b> Bug real: Mathias
-      etiquetaba "have"/"has" o "past participle" como VOCAB, con traducciones sin sentido
-      ("have" = "he/hemos"). Ahora VOCAB es solo para palabras de CONTENIDO reales.
+      <b>1) Mathias: hibrido de voz (nuevo).</b> Pedido real: "necesito una voz mas
+      alegre, dinamica" -- ya probamos cambiar de voz OpenAI y darle instrucciones
+      de tono, pero no fue suficiente. Ahora, SOLO cuando Mathias habla ingles
+      PURO (sin espanol mezclado), usa una voz Azure "Standard" con emocion REAL
+      (SSML <code>cheerful</code>) en vez de OpenAI. El espanol (y los turnos que
+      mezclan los dos idiomas) siguen con la voz de siempre -- el cambio de motor
+      SOLO pasa entre turnos completos, nunca a mitad de una frase. Necesita los
+      secrets <code>AZURE_TTS_KEY</code> + <code>AZURE_TTS_REGION</code>; sin
+      ellos, sigue igual que antes (OpenAI), no se rompe nada.<br>
+      <b>2) Mathias cambia de voz base.</b> Paso de "onyx" (grave, plana) a "ash",
+      la voz OpenAI mas dinamica de las disponibles. Solo Mathias cambia.<br>
+      <b>3) Mathias habla con mas energia (OpenAI).</b> Instruccion de tono alegre
+      y dinamico para TODO lo que siga sonando con OpenAI (espanol y mixto).<br>
+      <b>4) Mathias suena menos robotico al saludar.</b> El saludo ya no enumera
+      las 3 opciones completas como un menu leido de corrido.<br>
+      <b>5) Busca empleo (nuevo).</b> Endpoint <code>/jobs</code>: busca vacantes reales
+      (JSearch) y calcula el match contra tu CV. Necesita <code>RAPIDAPI_KEY</code>.<br>
+      <b>6) Mathias (Habla libre) ya no deja la guia lateral vacia.</b> "PUNTO_CLAVE:"
+      y "PRACTICA:" ya alimentan el panel lateral con contenido real.<br>
+      <b>7) VOCAB ya no marca gramatica como si fuera vocabulario.</b> "have"/"has"
+      o "past participle" ya no aparecen como si fueran palabras de vocabulario.
     </p>
   </section>
 
