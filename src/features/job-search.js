@@ -14,8 +14,9 @@
  * de las 20 vacantes de golpe (cuidar el cupo diario del Worker).
  * Sin CV pegado, todas las vacantes se muestran con el boton manual de siempre.
  *
- * PRIVACIDAD: el CV que pegues aqui es EFIMERO -- vive solo en memoria mientras
- * esta pantalla esta abierta, igual que en cv-coach.js. Nunca se guarda.
+ * PRIVACIDAD: el CV es EFIMERO por defecto (vive en memoria mientras la pantalla
+ * esta abierta). Solo se guarda si el alumno pulsa "Guardar en mi cuenta"
+ * (student_profiles.cv_text, RLS de solo dueno) y puede borrarlo cuando quiera.
  */
 import { el, mount } from "../ui/dom.js";
 import { ICONS } from "../ui/icons.js";
@@ -26,8 +27,11 @@ import { extractTextFromFile } from "../ui/file-text.js";
 import { searchJobs } from "../services/jobs.js";
 import { askBymax } from "../services/bymax-ai.js";
 import { buildJobMatchPrompt, parseJobMatch } from "../core/job-match.js";
+import { getStudentProfile, updateStudentProfile } from "../services/profiles.js";
 
 const PANEL = "bg-slate-900 border border-slate-800 rounded-2xl";
+const CV_BUTTON = "text-xs border border-emerald-500/40 bg-emerald-500/10 text-emerald-200 px-3 py-1.5 rounded-lg " +
+  "hover:bg-emerald-500/20 focus:outline focus:outline-2 focus:outline-emerald-400";
 const MODALITIES = [
   { id: "", label: "Cualquiera" },
   { id: "remote", label: "Remoto" },
@@ -39,8 +43,10 @@ const MODALITIES = [
 // boton manual, no se esconde.
 const AUTO_MATCH_LIMIT = 8;
 
-export async function renderJobSearch(container) {
-  const state = { cvText: "", role: "", location: "", modality: "" };
+export async function renderJobSearch(container, user) {
+  const profile = await getStudentProfile(user.id);
+  const savedCv = profile?.cv_text || "";
+  const state = { userId: user.id, cvText: savedCv, hasSaved: !!savedCv, role: "", location: "", modality: "" };
   const resultsBox = el("div", { class: "space-y-4" });
 
   mount(container, el("div", { class: "space-y-6" },
@@ -83,6 +89,7 @@ function filtersCard(state, onSearch) {
     placeholder: "Opcional: pega tu CV o un resumen de tus habilidades. Con esto ordeno las vacantes de mejor a peor match.",
     oninput: (e) => { state.cvText = e.target.value; },
   });
+  cvInput.value = state.cvText;
   const fileStatus = el("p", { class: "text-xs text-slate-500 mt-1" }, "");
   const fileInput = el("input", {
     type: "file", accept: ".pdf,.docx,.txt,.md", class: "sr-only",
@@ -105,6 +112,17 @@ function filtersCard(state, onSearch) {
       "bg-emerald-500/10 text-emerald-200 px-3 py-1.5 rounded-lg hover:bg-emerald-500/20 " +
       "focus-within:outline focus-within:outline-2 focus-within:outline-emerald-400",
   }, "Subir archivo de CV", fileInput);
+
+  const cvStatus = el("p", { class: "text-xs text-slate-400" },
+    state.hasSaved ? "Tu CV esta guardado en tu cuenta." : "");
+  const saveBtn = el("button", {
+    type: "button", class: CV_BUTTON,
+    onclick: () => saveCv(state, cvInput, cvStatus),
+  }, "Guardar en mi cuenta");
+  const forgetBtn = el("button", {
+    type: "button", class: CV_BUTTON,
+    onclick: () => forgetCv(state, cvInput, cvStatus),
+  }, "Borrar CV guardado");
 
   const err = el("p", { class: "text-rose-400 text-sm mt-1 hidden" }, "Escribe al menos el puesto.");
 
@@ -133,7 +151,31 @@ function filtersCard(state, onSearch) {
     el("label", { class: "block text-xs uppercase tracking-wide text-slate-500" }, "Tu CV (opcional: con esto ordeno el match solo)"),
     cvInput,
     el("div", { class: "flex items-center gap-3 flex-wrap" }, uploadLabel, fileStatus),
+    el("div", { class: "flex items-center gap-3 flex-wrap" }, saveBtn, forgetBtn, cvStatus),
     searchBtn);
+}
+
+/** Guarda el CV en la cuenta del alumno. Solo al pulsar el boton (opt-in). */
+async function saveCv(state, cvInput, status) {
+  const text = cvInput.value.trim();
+  if (!text) { status.textContent = "Pega o sube tu CV antes de guardarlo."; return; }
+  const { ok, error } = await updateStudentProfile(state.userId, { cv_text: text });
+  if (!ok) { status.textContent = "No pude guardar tu CV: " + error; return; }
+  state.cvText = text;
+  state.hasSaved = true;
+  status.textContent = "Listo: tu CV quedo guardado en tu cuenta.";
+  announce("CV guardado.");
+}
+
+/** Borra el CV guardado de la cuenta y limpia el cuadro. */
+async function forgetCv(state, cvInput, status) {
+  const { ok, error } = await updateStudentProfile(state.userId, { cv_text: null });
+  if (!ok) { status.textContent = "No pude borrar tu CV: " + error; return; }
+  state.cvText = "";
+  state.hasSaved = false;
+  cvInput.value = "";
+  status.textContent = "Tu CV guardado se borro de tu cuenta.";
+  announce("CV borrado.");
 }
 
 /** Corre la busqueda y pinta resultados/estados en `box`. */
