@@ -78,7 +78,7 @@
     </li>
     <li class="step relative pl-10">
       <h3 class="font-semibold text-white">Copia el codigo de abajo y pegalo</h3>
-      <p class="text-sm text-slate-400 mt-0.5">Usa el boton <b>Copiar todo</b>. Son 1490 lineas.</p>
+      <p class="text-sm text-slate-400 mt-0.5">Usa el boton <b>Copiar todo</b>. Son 1494 lineas.</p>
     </li>
     <li class="step relative pl-10">
       <h3 class="font-semibold text-white">Dale a <b>Deploy</b></h3>
@@ -126,7 +126,7 @@
     <div class="flex items-center gap-3 px-4 py-3 bg-slate-900 border-b border-slate-700 sticky top-0 z-10">
       <div class="flex-1 min-w-0">
         <p class="font-semibold text-white text-sm truncate">worker/bymax-worker.js</p>
-        <p class="text-xs text-slate-500">1490 lineas &middot; 78.9 KB &middot; commit cbcd3de 2026-12-28</p>
+        <p class="text-xs text-slate-500">1494 lineas &middot; 79.2 KB &middot; commit 4db10e9 2026-12-28</p>
       </div>
       <button id="copy" type="button"
         class="shrink-0 px-4 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-semibold
@@ -144,7 +144,10 @@
 // {TEACHER}, que se sustituye con el nombre que manda el cliente.
 //
 // Endpoints (POST):
-//   /       -&gt; CHAT con Gemini (secret GEMINI_API_KEY)
+//   /       -&gt; CHAT: OpenAI (GPT-4o-mini, secret OPENAI_API_KEY) PRIMERO para
+//              TODO el chat (incluye Mathias/speaking); Gemini (GEMINI_API_KEY)
+//              es el respaldo si OpenAI falla o no esta configurado. Sin
+//              ninguna de las dos keys, no hay chat de pago (ver handleChat).
 //   /tts    -&gt; VOZ: texto -&gt; audio
 //              ESPANOL: Google Cloud TTS (voz latina natural, secret GOOGLE_TTS_KEY)
 //                       fallback -&gt; Google Translate TTS (robotico) si algo falla.
@@ -1102,9 +1105,10 @@ async function handleTts(request, env, origin, controlarUsoFn) {
 
 // ---- CHAT: dudas de ingles con Gemini ------------------------------------
 
-// CEREBRO alternativo: OpenAI Chat (gpt-4o-mini). Se usa para las CLASES; el
-// resto (llamadas con Bymax, entrevistas...) sigue con Gemini. Convierte el hilo
-// estilo Gemini (role user/model, parts[{text}]) al formato de OpenAI.
+// CEREBRO: OpenAI Chat (gpt-4o-mini), motor PRINCIPAL para TODO el chat (ver
+// handleChat mas abajo para el orden real: OpenAI primero, Gemini de respaldo
+// si falla). Convierte el hilo estilo Gemini (role user/model, parts[{text}])
+// al formato de OpenAI.
 async function openaiChat(systemText, alt, env, maxTokens) {
   const messages = [{ role: &quot;system&quot;, content: systemText }];
   for (const c of alt) {
@@ -1630,7 +1634,7 @@ export default {
   </section>
 
   <footer class="mt-6 text-center text-xs text-slate-600">
-    Generado el 28/12/2026 22:31 por <code>tools/gen_worker_page.py</code> &middot;
+    Generado el 28/12/2026 23:04 por <code>tools/gen_worker_page.py</code> &middot;
     no edites este archivo a mano: vuelve a correr el script.
   </footer>
 </main>

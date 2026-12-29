@@ -6,7 +6,10 @@
 // {TEACHER}, que se sustituye con el nombre que manda el cliente.
 //
 // Endpoints (POST):
-//   /       -> CHAT con Gemini (secret GEMINI_API_KEY)
+//   /       -> CHAT: OpenAI (GPT-4o-mini, secret OPENAI_API_KEY) PRIMERO para
+//              TODO el chat (incluye Mathias/speaking); Gemini (GEMINI_API_KEY)
+//              es el respaldo si OpenAI falla o no esta configurado. Sin
+//              ninguna de las dos keys, no hay chat de pago (ver handleChat).
 //   /tts    -> VOZ: texto -> audio
 //              ESPANOL: Google Cloud TTS (voz latina natural, secret GOOGLE_TTS_KEY)
 //                       fallback -> Google Translate TTS (robotico) si algo falla.
@@ -964,9 +967,10 @@ async function handleTts(request, env, origin, controlarUsoFn) {
 
 // ---- CHAT: dudas de ingles con Gemini ------------------------------------
 
-// CEREBRO alternativo: OpenAI Chat (gpt-4o-mini). Se usa para las CLASES; el
-// resto (llamadas con Bymax, entrevistas...) sigue con Gemini. Convierte el hilo
-// estilo Gemini (role user/model, parts[{text}]) al formato de OpenAI.
+// CEREBRO: OpenAI Chat (gpt-4o-mini), motor PRINCIPAL para TODO el chat (ver
+// handleChat mas abajo para el orden real: OpenAI primero, Gemini de respaldo
+// si falla). Convierte el hilo estilo Gemini (role user/model, parts[{text}])
+// al formato de OpenAI.
 async function openaiChat(systemText, alt, env, maxTokens) {
   const messages = [{ role: "system", content: systemText }];
   for (const c of alt) {
