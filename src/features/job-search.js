@@ -4,9 +4,15 @@
  * Filtro de vacantes + match contra tu CV. Dos pasos:
  *  1) Filtros simples (puesto, ubicacion, modalidad) + CV opcional pegado o
  *     subido (ver ui/file-text.js, igual que cv-coach.js).
- *  2) Resultados de services/jobs.js (Worker -> JSearch), cada uno con un
- *     boton "Ver match" que usa core/job-match.js + askBymax (mode: "job-match")
- *     para puntuar la compatibilidad contra el CV pegado.
+ *  2) Resultados de services/jobs.js (Worker -> JSearch).
+ *
+ * MATCH AUTOMATICO (pedido real: "esto sera clave para la aplicacion"): si
+ * pegaste tu CV, la app analiza las primeras AUTO_MATCH_LIMIT vacantes contra
+ * tu CV y las ordena de mejor a peor match SOLA -- no hace falta pedirlo
+ * vacante por vacante. El resto (si hay mas resultados) se muestra con el
+ * boton manual "Ver match", para no disparar una llamada de IA por cada una
+ * de las 20 vacantes de golpe (cuidar el cupo diario del Worker).
+ * Sin CV pegado, todas las vacantes se muestran con el boton manual de siempre.
  *
  * PRIVACIDAD: el CV que pegues aqui es EFIMERO -- vive solo en memoria mientras
  * esta pantalla esta abierta, igual que en cv-coach.js. Nunca se guarda.
@@ -28,6 +34,10 @@ const MODALITIES = [
   { id: "hybrid", label: "Hibrido" },
   { id: "onsite", label: "Presencial" },
 ];
+// Tope de vacantes que se analizan SOLAS por busqueda (cuida el cupo diario de
+// IA del Worker: cada match es una peticion real). El resto queda con el
+// boton manual, no se esconde.
+const AUTO_MATCH_LIMIT = 8;
 
 export async function renderJobSearch(container) {
   const state = { cvText: "", role: "", location: "", modality: "" };
@@ -70,7 +80,7 @@ function filtersCard(state, onSearch) {
     rows: "5", maxlength: "12000",
     class: "w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-slate-100 " +
       "placeholder:text-slate-500 focus:outline focus:outline-2 focus:outline-emerald-400 resize-none",
-    placeholder: "Opcional: pega tu CV o un resumen de tus habilidades. Con esto puedo calcular el match de cada vacante.",
+    placeholder: "Opcional: pega tu CV o un resumen de tus habilidades. Con esto ordeno las vacantes de mejor a peor match.",
     oninput: (e) => { state.cvText = e.target.value; },
   });
   const fileStatus = el("p", { class: "text-xs text-slate-500 mt-1" }, "");
@@ -120,7 +130,7 @@ function filtersCard(state, onSearch) {
     err,
     el("p", { class: "text-xs uppercase tracking-wide text-slate-500" }, "Modalidad"),
     el("div", { class: "flex flex-wrap gap-2" }, ...modPills),
-    el("label", { class: "block text-xs uppercase tracking-wide text-slate-500" }, "Tu CV (opcional, para el match)"),
+    el("label", { class: "block text-xs uppercase tracking-wide text-slate-500" }, "Tu CV (opcional: con esto ordeno el match solo)"),
     cvInput,
     el("div", { class: "flex items-center gap-3 flex-wrap" }, uploadLabel, fileStatus),
     searchBtn);
@@ -141,19 +151,59 @@ async function runSearch(state, box) {
       el("p", { class: "text-slate-400 text-sm" }, "No encontre vacantes con esos filtros. Prueba con otro puesto o ubicacion.")));
     return;
   }
+
+  const cvText = state.cvText.trim();
+  if (!cvText) {
+    // Sin CV: nada que ordenar. Cada vacante con su boton manual de siempre.
+    box.replaceChildren(
+      el("p", { class: "text-sm text-slate-400" }, `${jobs.length} vacantes encontradas`),
+      ...jobs.map((j) => jobCard(j, state)));
+    return;
+  }
+
+  // CON CV: match AUTOMATICO de las primeras AUTO_MATCH_LIMIT, ordenadas de
+  // mejor a peor. El resto (si hay) se muestra abajo con el boton manual.
+  const toScore = jobs.slice(0, AUTO_MATCH_LIMIT);
+  const rest = jobs.slice(AUTO_MATCH_LIMIT);
+  box.replaceChildren(el("p", { class: "text-slate-400 text-center py-6" },
+    `Analizando compatibilidad de ${toScore.length} vacantes con tu CV...`));
+  const scored = await Promise.all(toScore.map((j) => scoreJob(j, cvText)));
+  scored.sort((a, b) => (b.match ? b.match.score : -1) - (a.match ? a.match.score : -1));
+
   box.replaceChildren(
-    el("p", { class: "text-sm text-slate-400" }, `${jobs.length} vacantes encontradas`),
-    ...jobs.map((j) => jobCard(j, state)));
+    el("p", { class: "text-sm text-slate-400" },
+      `${jobs.length} vacantes encontradas` +
+      (rest.length ? ` \u00b7 match autom\u00e1tico en las primeras ${toScore.length}, ordenadas de mejor a peor` : " \u00b7 ordenadas de mejor a peor match")),
+    ...scored.map(({ job, match, error: e }) => jobCard(job, state, { match, error: e })),
+    ...rest.map((j) => jobCard(j, state)));
 }
 
-/** Tarjeta de una vacante, con match bajo demanda (no se calcula sola: cuesta IA). */
-function jobCard(job, state) {
+/** Pide el match a la IA (puro, sin tocar el DOM) -- usado por el modo
+ * automatico (runSearch) y por el boton manual (runMatch). */
+async function scoreJob(job, cvText) {
+  const question = buildJobMatchPrompt({ jobTitle: job.title, jobDescription: job.description, cvText });
+  const { answer, error } = await askBymax({ mode: "job-match", question, role: "interview" });
+  if (error || !answer) return { job, error: error || "No pude analizar esta vacante." };
+  return { job, match: parseJobMatch(answer) };
+}
+
+/** Tarjeta de una vacante.
+ * @param {object} [precomputed] - { match } | { error } si ya se calculo el
+ *   match automatico (runSearch); sin esto, se pinta el boton manual de siempre. */
+function jobCard(job, state, precomputed) {
   const matchBox = el("div", { class: "mt-3" });
-  const matchBtn = el("button", {
-    type: "button",
-    class: "text-sm font-semibold text-emerald-300 hover:text-emerald-200 underline underline-offset-2",
-    onclick: () => runMatch(job, state, matchBox, matchBtn),
-  }, "Ver match con mi CV");
+  let matchBtn = null;
+  if (precomputed?.match) {
+    matchBox.replaceChildren(renderMatchPanel(precomputed.match));
+  } else if (precomputed?.error) {
+    matchBox.replaceChildren(el("p", { class: "text-sm text-amber-300" }, "\u26a0\ufe0f " + precomputed.error));
+  } else {
+    matchBtn = el("button", {
+      type: "button",
+      class: "text-sm font-semibold text-emerald-300 hover:text-emerald-200 underline underline-offset-2",
+      onclick: () => runMatch(job, state, matchBox, matchBtn),
+    }, "Ver match con mi CV");
+  }
 
   return el("div", { class: PANEL + " p-4 sm:p-5" },
     el("div", { class: "flex items-start justify-between gap-3 flex-wrap" },
@@ -169,18 +219,21 @@ function jobCard(job, state) {
     matchBox);
 }
 
-/** Pide el match a la IA (askBymax, mode: job-match) y pinta el resultado. */
+/** Boton manual (vacantes fuera del tope automatico, o sin CV al buscar). */
 async function runMatch(job, state, box, btn) {
   btn.disabled = true;
   box.replaceChildren(el("p", { class: "text-sm text-slate-400" }, "Analizando compatibilidad..."));
-  const question = buildJobMatchPrompt({ jobTitle: job.title, jobDescription: job.description, cvText: state.cvText });
-  const { answer, error } = await askBymax({ mode: "job-match", question, role: "interview" });
+  const { match, error } = await scoreJob(job, state.cvText);
   btn.disabled = false;
-  if (error || !answer) {
-    box.replaceChildren(el("p", { class: "text-sm text-amber-300" }, "\u26a0\ufe0f " + (error || "No pude analizar esta vacante.")));
+  if (!match) {
+    box.replaceChildren(el("p", { class: "text-sm text-amber-300" }, "\u26a0\ufe0f " + error));
     return;
   }
-  const m = parseJobMatch(answer);
+  box.replaceChildren(renderMatchPanel(match));
+}
+
+/** Pinta el panel de resultado de un match (score, nivel, cumples/te falta, consejo). */
+function renderMatchPanel(m) {
   const toneCls = {
     emerald: "text-emerald-300 border-emerald-400/40 bg-emerald-500/10",
     amber: "text-amber-300 border-amber-400/40 bg-amber-500/10",
@@ -188,13 +241,13 @@ async function runMatch(job, state, box, btn) {
     slate: "text-slate-300 border-slate-600 bg-slate-800",
   }[m.tone] || "text-slate-300 border-slate-600 bg-slate-800";
 
-  box.replaceChildren(el("div", { class: "border rounded-xl p-4 space-y-3 " + toneCls },
+  return el("div", { class: "border rounded-xl p-4 space-y-3 " + toneCls },
     el("div", { class: "flex items-center justify-between gap-3" },
       el("p", { class: "font-bold" }, `Match: ${m.score}%` + (m.level ? ` \u00b7 nivel ${m.level}` : "")),
       m.verdict ? el("span", { class: "text-xs font-bold uppercase" }, m.verdict) : null),
     m.have.length ? bulletList("Cumples", m.have) : null,
     m.missing.length ? bulletList("Te falta", m.missing) : null,
-    m.advice ? el("p", { class: "text-sm" }, m.advice) : null));
+    m.advice ? el("p", { class: "text-sm" }, m.advice) : null);
 }
 
 function bulletList(title, items) {
