@@ -290,17 +290,22 @@ function panelMessage(text, tone = "text-slate-400") {
 /** Enlaces a otras fuentes (Google Jobs, LinkedIn, Indeed, Computrabajo). Solo
  * abren la busqueda en pestana nueva: no scrapeamos esos sitios. */
 function sourcesPanel(searches) {
-  const links = searches.flatMap((s) => externalSearchLinks(s));
-  if (!links.length) return el("span", { hidden: "" });
-  return el("div", { class: PANEL + " p-5 space-y-3" },
+  const groups = searches
+    .map((search) => ({ search, links: externalSearchLinks(search) }))
+    .filter((group) => group.links.length);
+  if (!groups.length) return el("span", { hidden: "" });
+  return el("div", { class: PANEL + " p-5 space-y-4" },
     el("p", { class: "text-xs uppercase tracking-wide text-slate-500" },
       "Busca tambien en otras fuentes (se abren en pestana nueva)"),
-    el("ul", { class: "flex flex-wrap gap-2" }, ...links.map((link) => el("li", {},
+    ...groups.map(({ search, links }) => el("div", { class: "space-y-2" },
+      el("p", { class: "text-sm text-slate-300" },
+        search.role + (search.location ? ` \u00b7 ${search.location}` : " \u00b7 cualquier lugar")),
+      el("ul", { class: "flex flex-wrap gap-2" }, ...links.map((link) => el("li", {},
       el("a", {
         href: link.url, target: "_blank", rel: "noopener noreferrer",
         class: "inline-block text-sm border border-emerald-500/40 bg-emerald-500/10 text-emerald-200 " +
           "px-3 py-1.5 rounded-lg hover:bg-emerald-500/20 focus:outline focus:outline-2 focus:outline-emerald-400",
-      }, link.label)))));
+      }, link.label)))))))
 }
 
 /** Pide el match a la IA (puro, sin tocar el DOM) -- usado por el modo
