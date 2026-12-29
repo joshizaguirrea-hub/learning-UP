@@ -129,7 +129,7 @@
     <div class="flex items-center gap-3 px-4 py-3 bg-slate-900 border-b border-slate-700 sticky top-0 z-10">
       <div class="flex-1 min-w-0">
         <p class="font-semibold text-white text-sm truncate">worker/bymax-worker.js</p>
-        <p class="text-xs text-slate-500">1551 lineas &middot; 82.3 KB &middot; commit 191904d 2026-12-28</p>
+        <p class="text-xs text-slate-500">1551 lineas &middot; 82.4 KB &middot; commit 27177dd 2026-12-29</p>
       </div>
       <button id="copy" type="button"
         class="shrink-0 px-4 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-semibold
@@ -1587,7 +1587,7 @@ async function handleJobSearch(request, env, origin) {
 
   let res;
   try {
-    res = await fetch(&quot;https://jsearch.p.rapidapi.com/search?&quot; + qs.toString(), {
+    res = await fetch(&quot;https://jsearch.p.rapidapi.com/search-v2?&quot; + qs.toString(), {
       headers: {
         &quot;X-RapidAPI-Key&quot;: env.RAPIDAPI_KEY,
         &quot;X-RapidAPI-Host&quot;: &quot;jsearch.p.rapidapi.com&quot;,
@@ -1694,7 +1694,7 @@ export default {
   </section>
 
   <footer class="mt-6 text-center text-xs text-slate-600">
-    Generado el 29/12/2026 09:09 por <code>tools/gen_worker_page.py</code> &middot;
+    Generado el 29/12/2026 10:40 por <code>tools/gen_worker_page.py</code> &middot;
     no edites este archivo a mano: vuelve a correr el script.
   </footer>
 </main>

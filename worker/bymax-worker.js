@@ -1446,7 +1446,7 @@ async function handleJobSearch(request, env, origin) {
 
   let res;
   try {
-    res = await fetch("https://jsearch.p.rapidapi.com/search?" + qs.toString(), {
+    res = await fetch("https://jsearch.p.rapidapi.com/search-v2?" + qs.toString(), {
       headers: {
         "X-RapidAPI-Key": env.RAPIDAPI_KEY,
         "X-RapidAPI-Host": "jsearch.p.rapidapi.com",
