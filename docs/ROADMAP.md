@@ -265,6 +265,15 @@ Version actual: **v0.386.0**  ·  Ultima actualizacion del roadmap: 2026-11-30
 
 ## Enviado recientemente (resumen — detalle en BITACORA.md)
 
+- [x] **v0.394.0 — Boletin + Cuaderno en su propio carril, al final de la unidad.**
+      Pedido de Joshua: mismo formato de carril (flechas, titulo) que Bonos/
+      Verbos del tema, pero para "Boletin de la unidad" y "Cuaderno de la
+      unidad". Se mueven de media pantalla al FINAL (despues de Bonos/Verbos
+      del tema): son el cierre/repaso de la unidad, no un tramite a mitad de
+      camino. `boletinButton()`/`notebookButton()` ya no cargan su propio
+      margen superior -- el espaciado lo pone la seccion contenedora, igual
+      que los demas carriles.
+
 - [x] **v0.393.0 — 3 carriles mas en la unidad: actividades extra, bonos y verbos del tema.**
       Pedido de Joshua: ademas del carril de competencias (v0.392.0), cada
       grupo de la pantalla de unidad tiene su PROPIO carril horizontal con
