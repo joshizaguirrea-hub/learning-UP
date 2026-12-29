@@ -73,11 +73,12 @@ function lastSessionCard(userId) {
  * @param {string} [p.lang] - idioma meta (para el vocabulario en vivo)
  * @param {string} [p.userId]
  * @param {object} [p.coachMaterial] - ver core/interview-log.js::lastCoachMaterial
+ * @param {string} [p.cvText] - student_profiles.cv_text, si el alumno lo guardo
  * @returns {{node: HTMLElement, addVocab: function, addKeyPoint: function, setPractice: function}}
  */
-export function buildSpeakingSidebar({ lang = "en", userId, coachMaterial } = {}) {
+export function buildSpeakingSidebar({ lang = "en", userId, coachMaterial, cvText } = {}) {
   const { node: liveVocabSection, addVocab } = buildLiveVocabPanel(lang, "Vocabulario de esta charla");
-  const coachNode = coachMaterial ? buildCoachSidebar(coachMaterial) : null;
+  const coachNode = coachMaterial ? buildCoachSidebar(coachMaterial, cvText) : null;
 
   // "Practica esto ahora": arranca vacia -- solo aparece cuando Mathias sugiere
   // un ejercicio concreto (protocolo "PRACTICA:"). Muestra SIEMPRE la mas

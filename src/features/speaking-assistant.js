@@ -17,11 +17,20 @@
  * refuerzo y Mathias ya sabe, sin preguntar, en que ayudar -- pero sigue
  * respondiendo CUALQUIER pregunta y charlando libre con normalidad (ver
  * coachContext() mas abajo).
+ *
+ * TAMBIEN usa las fortalezas del CV (pedido de Joshua): si el alumno guardo
+ * su CV en "Busca empleo" (student_profiles.cv_text, ver features/job-search.js),
+ * ese mismo texto YA persistido se reusa aqui -- no se guarda nada nuevo, solo
+ * se lee -- para que Mathias arme un plan de mejora apoyado en lo fuerte del
+ * CV, no solo en lo que salio mal. Si no hay CV guardado, se lo ofrece pedir
+ * en el chat (efimero, igual que features/cv-coach.js), sin insistir.
  */
 import { openBymaxSession } from "./bymax-session.js";
 import { teacherName } from "../ui/robot.js";
 import { languageName } from "../data/languages.js";
 import { lastCoachMaterial } from "../core/interview-log.js";
+import { getStudentProfile } from "../services/profiles.js";
+import { cvSnippet } from "../core/cv-snippet.js";
 import { buildSpeakingSidebar } from "./speaking-sidebar.js";
 
 /** Franja horaria del alumno, en texto para que la IA salude como corresponde. */
@@ -39,7 +48,7 @@ function timeGreetingContext() {
  * @param {string} [opts.userId]
  * @param {string} [opts.targetLang] - idioma META (en | pt...)
  */
-export function openSpeakingAssistant(opts = {}) {
+export async function openSpeakingAssistant(opts = {}) {
   const level = opts.level || "B1";
   const targetLang = opts.targetLang || "en";
   const langName = languageName(targetLang);
@@ -51,8 +60,17 @@ export function openSpeakingAssistant(opts = {}) {
   // panel (ver features/speaking-sidebar.js); si no, el panel igual aparece
   // con "Que puedes preguntarme" + el vocabulario en vivo de esta charla.
   const coachMaterial = lastCoachMaterial(opts.userId);
+
+  // El CV solo entra en juego en el refuerzo POST-ENTREVISTA (si no hubo
+  // entrevista reciente, Mathias sigue siendo el asistente libre de siempre,
+  // sin tocar el CV -- YAGNI, no hace falta en la charla normal). Lectura
+  // SOLA: reusa student_profiles.cv_text, no escribe nada nuevo.
+  const cvText = coachMaterial
+    ? (await getStudentProfile(opts.userId).catch(() => null))?.cv_text || ""
+    : "";
+
   const { node: sidebar, addVocab, addKeyPoint, setPractice } = buildSpeakingSidebar({
-    lang: targetLang, userId: opts.userId, coachMaterial,
+    lang: targetLang, userId: opts.userId, coachMaterial, cvText,
   });
 
   const base = (
@@ -61,7 +79,7 @@ export function openSpeakingAssistant(opts = {}) {
     "(conversar libre, pedir ideas, o reforzar algo especifico de " + langName + "). " +
     "Sigue el protocolo de arranque y las 3 ramas (A/B/C) de tu rol."
   );
-  const topic = (coachMaterial ? base + " " + coachContext(coachMaterial) : base).slice(0, 695);
+  const topic = (coachMaterial ? base + " " + coachContext(coachMaterial, cvText) : base).slice(0, 695);
 
   openBymaxSession({
     mode: "assistant",
@@ -70,7 +88,9 @@ export function openSpeakingAssistant(opts = {}) {
     teacher: name,
     userId: opts.userId,
     title: name,
-    subtitle: coachMaterial ? "Refuerzo post-entrevista" : "Tu asistente de conversacion",
+    subtitle: coachMaterial
+      ? (cvText ? "Refuerzo post-entrevista + tu CV" : "Refuerzo post-entrevista")
+      : "Tu asistente de conversacion",
     placeholder: "Escribe o toca el microfono para hablar con " + name + "...",
     ariaLabel: "Asistente de conversacion con " + name,
     voiceStyle: "cheerful", // pedido real: Mathias sonaba lineal/sin vida -- mas energia
@@ -83,18 +103,28 @@ export function openSpeakingAssistant(opts = {}) {
 
 /**
  * Contexto corto para que Mathias sepa, SIN preguntar, en que ayudar hoy: los
- * errores y areas flojas de la ultima entrevista. Corto a proposito -- el
+ * errores y areas flojas de la ultima entrevista, mas las fortalezas del CV
+ * (si hay uno guardado) para armar un plan de mejora. Corto a proposito -- el
  * Worker recorta `topic` a ~700 chars (ver TOPIC_MAX en bymax-session.js) y
- * esto compite por espacio con el resto del prompt del rol.
+ * esto compite por espacio con el resto del prompt del rol. La regla de
+ * "responde cualquier pregunta" va PRIMERO a proposito: si el texto crece
+ * (CV largo) y el recorte de 695 chars se come la cola, lo que se pierde es
+ * el detalle de errores/CV, nunca la regla de charla libre.
  * @param {ReturnType<import("../core/interview-log.js").lastCoachMaterial>} material
+ * @param {string} [cvText] - student_profiles.cv_text, si el alumno lo guardo.
  */
-function coachContext(material) {
+function coachContext(material, cvText) {
   const errs = material.errors.slice(0, 2).map((e) => `"${e.wrong}" -> "${e.right}"`).join("; ");
   const areas = material.weakAreas.map((a) => a.label).join(", ");
+  const snip = cvSnippet(cvText, 150);
+  const cvPart = snip
+    ? ` Fortalezas de su CV (fragmento): "${snip}" -- usalas junto con los errores para armar su plan de mejora.`
+    : " No tiene CV guardado: si ayuda a reforzar, ofrecele UNA VEZ (sin insistir) resumirlo aqui para armar su plan.";
   return (
-    "CONTEXTO DE COACH: el alumno tuvo una entrevista de trabajo y tiene puntos a reforzar" +
-    (areas ? " en " + areas : "") + (errs ? ". Errores reales: " + errs : "") +
-    ". Trabaja eso con material, estructura y practica en cuanto puedas, pero SIEMPRE responde " +
-    "cualquier pregunta que te haga el alumno y sigue la conversacion libre con naturalidad."
+    "CONTEXTO DE COACH (SIEMPRE responde cualquier pregunta que te haga el alumno y sigue la " +
+    "conversacion libre con naturalidad; esto es informacion de fondo, no un tema fijo): el alumno " +
+    "tuvo una entrevista de trabajo y tiene puntos a reforzar" +
+    (areas ? " en " + areas : "") + (errs ? ". Errores reales: " + errs : "") + "." + cvPart +
+    " Trabaja esto con material, estructura y practica en cuanto puedas."
   );
 }

@@ -9,13 +9,15 @@
  * material concreto, estructura y practica -- no solo charla libre.
  *
  * Presentacion pura: recibe el material ya armado por
- * core/interview-log.js::lastCoachMaterial() y solo pinta tarjetas. No llama
- * a la IA ni hace red por si mismo.
+ * core/interview-log.js::lastCoachMaterial() y las fortalezas del CV (si el
+ * alumno lo guardo, ver features/speaking-assistant.js) y solo pinta tarjetas.
+ * No llama a la IA ni hace red por si mismo.
  */
 import { el } from "../ui/dom.js";
 import { ICONS } from "../ui/icons.js";
 import { sectionCard as card } from "../ui/section-card.js";
 import { areaCard } from "./feedback-dashboard.js";
+import { cvSnippet } from "../core/cv-snippet.js";
 
 /** Chip de un error puntual: lo que dijo mal -> como se dice bien. */
 function errorChip({ wrong, right, why }) {
@@ -35,13 +37,15 @@ function vocabChip({ word, note }) {
 /**
  * Arma el panel lateral de refuerzo de Mathias.
  * @param {null | ReturnType<import("../core/interview-log.js").lastCoachMaterial>} material
+ * @param {string} [cvText] - student_profiles.cv_text, si el alumno lo guardo.
  * @returns {HTMLElement | null} `null` si no hay material (sin entrevistas
  *   previas) -- en ese caso, quien llama simplemente no pasa `sidebar`.
  */
-export function buildCoachSidebar(material) {
+export function buildCoachSidebar(material, cvText) {
   if (!material) return null;
 
   const subtitle = [material.role, material.company].filter(Boolean).join(" \u00b7 ");
+  const cv = cvSnippet(cvText, 260);
 
   const sections = [
     el("p", { class: "text-xs uppercase tracking-widest text-slate-500 px-1" }, "Tu guia de refuerzo"),
@@ -61,6 +65,13 @@ export function buildCoachSidebar(material) {
     material.weakAreas.length
       ? card("Areas a reforzar", ICONS.grid,
           el("div", { class: "space-y-2" }, ...material.weakAreas.map((a) => areaCard(a))))
+      : null,
+
+    cv
+      ? card("Fortalezas de tu CV", ICONS.star || ICONS.book,
+          el("p", { class: "text-xs text-slate-400 -mt-1 mb-1" },
+            "Mathias las usa junto con tus errores para armar tu plan de mejora."),
+          el("p", { class: "text-sm text-slate-300" }, cv))
       : null,
 
     material.vocabSuggested.length
