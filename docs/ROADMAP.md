@@ -265,6 +265,21 @@ Version actual: **v0.386.0**  ·  Ultima actualizacion del roadmap: 2026-11-30
 
 ## Enviado recientemente (resumen — detalle en BITACORA.md)
 
+- [x] **v0.387.0 — Mathias usa el CV para armar el plan post-entrevista.**
+      Pedido de Joshua: Susan sigue siendo la DUENA de la entrevista de
+      principio a fin; al terminar, Mathias (ya conectado con la bitacora de
+      errores/areas flojas desde v0.311-ish, ver `speaking-assistant.js`)
+      ahora TAMBIEN lee `student_profiles.cv_text` (si el alumno lo guardo en
+      "Busca empleo") para resaltar sus fortalezas y armar, junto con los
+      errores puntuales, un plan de mejora concreto. Solo LECTURA de un dato
+      ya persistido -- no se guarda nada nuevo, respeta la regla de CV
+      efimero de `cv-coach.js`. Si no hay CV guardado, se lo ofrece pedir en
+      el chat UNA vez, sin insistir. Nuevo `core/cv-snippet.js` (recorte
+      compartido CV -> prompt de la IA + tarjeta visual del sidebar). Tarjeta
+      "Fortalezas de tu CV" agregada a `coach-sidebar.js`. De paso, se
+      corrigio un comentario viejo en `ui/robot-prefs.js` que aun decia
+      "Lucien" para el rol de entrevistas (el default real es Susan).
+
 - [x] **v0.386.0 — Coach: "Empezar la clase" lanza DIRECTO la actividad.**
       Ver detalle arriba (P1). Bug real de paso: la ruta vieja ni siquiera
       leia el parametro de unidad que le mandaban.

@@ -5,7 +5,7 @@
  * uno por contexto, y cada alumno puede renombrarlos en Ajustes:
  *   - course    -> "Megan"   (da las clases y las pistas de los cursos)
  *   - speaking  -> "Mathias" (Speaking: la "Llamada" por voz manos libres)
- *   - interview -> "Lucien" (quien conduce el simulador de entrevistas)
+ *   - interview -> "Susan" (quien conduce el simulador de entrevistas)
  *
  * Se guarda en localStorage (offline, sin migracion de BD). El teacher de CURSO
  * comparte el objeto historico `linguapath.robot` (nombre + avatar) por
