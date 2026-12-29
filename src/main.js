@@ -12,6 +12,7 @@ import { renderStudent } from "./features/student.js";
 import { renderCourse } from "./features/course-screen.js";
 import { renderSpeaking } from "./features/speaking-screen.js";
 import { renderJob } from "./features/job-screen.js";
+import { renderJobSearch } from "./features/job-search.js";
 import { renderCvCoach } from "./features/cv-coach.js";
 import { renderMore } from "./features/more-screen.js";
 import { renderTeacher } from "./features/teacher.js";
