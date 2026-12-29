@@ -65,6 +65,16 @@ const BONUS_LINKS = [
 // Orden de las 6 competencias en la lista de tarjetas banner.
 const ORBIT = ["grammar", "vocabulary", "reading", "listening", "speaking", "writing"];
 
+// TAMANO UNICO para TODAS las tarjetas grandes de la pantalla de unidad (Tu
+// unidad, Actividades extra, Resumen de la unidad): pedido de Joshua, "las
+// tarjetas de igual tamano, para que los carriles se vean bonitos". Antes
+// cada carril tenia su propio ancho/alto (competencias grandes, actividades
+// chicas, resumen mediano) y el conjunto se veia disparejo al bajar la
+// pantalla. Los carriles de pastillas (Bonos/Verbos de este tema) NO usan
+// esto -- son etiquetas cortas, no tarjetas, y forzarlas a este tamano se
+// veria absurdo.
+const BIG_CARD_CLS = "shrink-0 w-80 sm:w-96 h-28 sm:h-32";
+
 /**
  * Idioma en el que se escribe la NAVEGACION de esta unidad.
  * Con inmersion ON -> el idioma meta de la unidad. OFF -> espanol (L1).
@@ -125,16 +135,14 @@ export function unitContent(unit, progressMap, user, bonusDone = new Set()) {
 
   // Las 6 competencias como CARRIL HORIZONTAL con flechas (ver ui/carousel.js,
   // pedido de Joshua). Las tarjetas (ver ui/hub-ui.js::activityBanner) se
-  // envuelven en un ancho fijo -- activityBanner es w-full por diseño (se usa
+  // envuelven en BIG_CARD_CLS -- activityBanner es w-full por diseño (se usa
   // asi en ningun otro lado mas que aqui, ver grep), asi que w-full solo
   // necesita un contenedor con ancho propio para convertirse en tarjeta de
-  // carril en vez de barra completa. w-80 sm:w-96 (no w-72 sm:w-80): da
-  // sitio real al titulo+subtitulo mas largos (ver line-clamp-2 en
-  // activityBanner) sin que se vean amontonados ni de tamanos distintos.
+  // carril en vez de barra completa.
   const list = el("section", { class: "space-y-2" },
     el("p", { class: "text-xs uppercase tracking-wide text-slate-500 px-0.5" }, "Tu unidad (" + unit.title + ")"),
     carousel(
-      ORBIT.map((key) => el("div", { class: "shrink-0 w-80 sm:w-96" },
+      ORBIT.map((key) => el("div", { class: BIG_CARD_CLS },
         skillCard(key, unit, progressMap, user, onSkillDone))),
       { ariaLabel: "Competencias de esta unidad" },
     ));
@@ -163,7 +171,7 @@ export function unitContent(unit, progressMap, user, bonusDone = new Set()) {
   const extras = el("section", { class: "mt-5 space-y-2" },
     el("p", { class: "text-xs uppercase tracking-wide text-slate-500 px-0.5" }, "Actividades extra"),
     carousel(
-      extraPops.map((card) => el("div", { class: "shrink-0 w-36 sm:w-40" }, card)),
+      extraPops.map((card) => el("div", { class: BIG_CARD_CLS }, card)),
       { ariaLabel: "Actividades extra de esta unidad" },
     ));
 
@@ -208,16 +216,14 @@ export function unitContent(unit, progressMap, user, bonusDone = new Set()) {
 
   // Boletin + Cuaderno, tambien en carril (mismo formato que los demas,
   // pedido de Joshua) y AL FINAL de la pantalla: son el cierre/repaso de la
-  // unidad, no un tramite a mitad de camino. ALTURA FIJA en el contenedor
-  // (h-20 sm:h-24), no "h-full" solo: sin una altura explicita en la celda,
-  // cada boton medía lo que media SU PROPIO texto ("Boletin de la unidad
-  // (resumen)" se parte en 2 lineas y queda mas alto que "Cuaderno de la
-  // unidad" en una sola) -- quedaban dispares pese al mismo ancho.
+  // unidad, no un tramite a mitad de camino. BIG_CARD_CLS (mismo tamano que
+  // Tu unidad y Actividades extra): antes tenian su propio ancho/alto mas
+  // chico y el conjunto de carriles se veia disparejo.
   const summary = el("section", { class: "mt-6 space-y-2" },
     el("p", { class: "text-xs uppercase tracking-wide text-slate-500 px-0.5" }, "Resumen de la unidad"),
     carousel(
       [boletinButton(unit, progressMap, user), notebookButton(unit, user)]
-        .map((btn) => el("div", { class: "shrink-0 w-64 sm:w-72 h-20 sm:h-24" }, btn)),
+        .map((btn) => el("div", { class: BIG_CARD_CLS }, btn)),
       { ariaLabel: "Resumen de la unidad" },
     ));
 
