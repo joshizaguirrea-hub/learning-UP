@@ -36,7 +36,8 @@ export async function searchJobs({ role, location = "", modality = "", page = 1 
       if (data.detail || data.status) {
         console.warn("[jobs] detalle tecnico (no se muestra al alumno):", data.status, data.detail);
       }
-      return { error: data.error };
+      const code = data.status ? " (codigo " + data.status + ")" : "";
+      return { error: data.error + code };
     }
     return { error: "No pude buscar empleos ahora." };
   } catch (err) {
