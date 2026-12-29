@@ -4,14 +4,17 @@
  * Capa de feature (presentacion). Rediseno estilo "catalogo de clases" (ver
  * ui/hub-ui.js::activityCard, la misma pieza que usa features/speaking-screen.js
  * -- DRY): una tarjeta PROTAGONISTA con el profe (toca para preguntar que
- * falta) y, debajo, las 6 competencias como tarjetas BANNER grandes en un
- * CARRIL HORIZONTAL con flechas izquierda/derecha (ver ui/carousel.js, pedido
- * de Joshua: "tarjetas grandes que funcionen como carril donde tenga flecha
- * de derecha-izquierda", SOLO dentro de la pantalla de unidad -- Inicio y
- * "Tu curso" no llevan este carril, solo el mosaico de unidades).
+ * falta) y, debajo, TODO en CARRILES HORIZONTALES con flechas (ver
+ * ui/carousel.js, pedido de Joshua: "tarjetas grandes que funcionen como
+ * carril donde tenga flecha de derecha-izquierda", cada grupo en SU propio
+ * carril con su titulo, SOLO dentro de la pantalla de unidad -- Inicio y
+ * "Tu curso" no llevan ningun carril, solo el mosaico de unidades):
+ *   1. "Tu unidad (<nombre>)" -- las 6 competencias (grammar, vocabulary...).
+ *   2. "Actividades extra" -- cuento, videollamada, input gramatical, etc.
+ *   3. "Bonos" y "Verbos de este tema" -- mazos opcionales, en pastillas.
  * Al tocar una tarjeta, el profe DA la clase de esa competencia con el
  * contenido real de la unidad (features/skill-class.js). Debajo, lo necesario
- * para pasar la unidad, el cuento, la videollamada y los bonos.
+ * para pasar la unidad (burbujas circulares, sin carril: ver requiredPopsRow).
  */
 import { SKILL_META, skillLabel } from "../data/skill-meta.js";
 import { uiLabel } from "../data/ui-labels.js";
@@ -127,18 +130,19 @@ export function unitContent(unit, progressMap, user, bonusDone = new Set()) {
   // necesita un contenedor con ancho propio para convertirse en tarjeta de
   // carril en vez de barra completa.
   const list = el("section", { class: "space-y-2" },
-    el("p", { class: "text-xs uppercase tracking-wide text-slate-500 px-0.5" }, "Competencias de esta unidad"),
+    el("p", { class: "text-xs uppercase tracking-wide text-slate-500 px-0.5" }, "Tu unidad (" + unit.title + ")"),
     carousel(
       ORBIT.map((key) => el("div", { class: "shrink-0 w-72 sm:w-80" },
         skillCard(key, unit, progressMap, user, onSkillDone))),
       { ariaLabel: "Competencias de esta unidad" },
     ));
 
-  // Fila de POPs pequenos (tarjeta rectangular): cuento, videollamada, input
-  // gramatical y -si el idioma tiene guia- pronunciacion/repaso. El examen y
-  // los REQUISITOS (verbos del tema/idioms/expresiones) ya NO viven aqui: son
-  // burbujas circulares, ver requiredPopsRow() -- misma familia visual que las
-  // 6 competencias, no un tramite rectangular aparte.
+  // Carril de POPs pequenos (ver ui/carousel.js, mismo patron que las 6
+  // competencias): cuento, videollamada, input gramatical y -si el idioma
+  // tiene guia- pronunciacion/repaso. El examen y los REQUISITOS (verbos del
+  // tema/idioms/expresiones) ya NO viven aqui: son burbujas circulares, ver
+  // requiredPopsRow() -- misma familia visual que las 6 competencias, no un
+  // tramite rectangular aparte.
   const requiredDeckIds = requiredBonusDeckIds(unit);
   const extraPops = [
     miniPop(uiLabel("story", navLang(unit)), uiLabel("storyDesc", navLang(unit)), ICONS.book, "from-indigo-500 to-fuchsia-600", () => openStory(unit)),
@@ -154,11 +158,16 @@ export function unitContent(unit, progressMap, user, bonusDone = new Set()) {
     extraPops.push(miniPop(uiLabel("review", navLang(unit)), uiLabel("reviewDesc", navLang(unit)), ICONS.target, "from-rose-500 to-pink-600",
       () => openCheckpoint(unit, { userId: user?.id })));
   }
-  const extras = el("div", { class: "mt-5 grid grid-cols-2 sm:grid-cols-4 gap-3" }, ...extraPops);
+  const extras = el("section", { class: "mt-5 space-y-2" },
+    el("p", { class: "text-xs uppercase tracking-wide text-slate-500 px-0.5" }, "Actividades extra"),
+    carousel(
+      extraPops.map((card) => el("div", { class: "shrink-0 w-36 sm:w-40" }, card)),
+      { ariaLabel: "Actividades extra de esta unidad" },
+    ));
 
-  // Bonos como POPs pequenos tipo pastilla. En INGLES: la lista curada
-  // (gramatica + vocabulario del nivel). En otros idiomas: sus mazos propios
-  // (ej. portugues -> falsos amigos + verbos irregulares).
+  // Bonos como carril de pastillas (ver ui/carousel.js). En INGLES: la lista
+  // curada (gramatica + vocabulario del nivel). En otros idiomas: sus mazos
+  // propios (ej. portugues -> falsos amigos + verbos irregulares).
   // Los mazos que esta unidad ya exige como REQUISITO (requiredDeckIds) se
   // quitan de aqui -- no se listan dos veces como "opcional" Y "obligatorio".
   const lang = unit.language || "en";
@@ -172,9 +181,9 @@ export function unitContent(unit, progressMap, user, bonusDone = new Set()) {
   } else {
     pills = bonusDecksForLanguage(lang).map((d) => bonusPill(d.id, d.title, "amber"));
   }
-  const bonusPops = pills.length ? el("section", { class: "mt-6" },
-    el("p", { class: "text-xs uppercase tracking-wide text-slate-500 mb-2" }, "Bonos"),
-    el("div", { class: "flex flex-wrap gap-2" }, ...pills)) : null;
+  const bonusPops = pills.length ? el("section", { class: "mt-6 space-y-2" },
+    el("p", { class: "text-xs uppercase tracking-wide text-slate-500 px-0.5" }, "Bonos"),
+    carousel(pills.map((p) => el("div", { class: "shrink-0" }, p)), { ariaLabel: "Bonos de esta unidad" })) : null;
 
   // Verbos CONJUGADOS atados al TEMA de esta unidad (data/topic-verb-decks.js).
   // Si la unidad ya los exige como REQUISITO (ver requiredPopsRow, arriba en
@@ -183,10 +192,12 @@ export function unitContent(unit, progressMap, user, bonusDone = new Set()) {
   const topicVerbDecks = (lang === "en" && !requiredDeckIds.length)
     ? bonusDecksForLanguage(lang).filter((d) => d.topic === unit.id)
     : [];
-  const topicVerbsPops = topicVerbDecks.length ? el("section", { class: "mt-6" },
-    el("p", { class: "text-xs uppercase tracking-wide text-slate-500 mb-2" }, "Verbos de este tema"),
-    el("div", { class: "flex flex-wrap gap-2" },
-      ...topicVerbDecks.map((d) => bonusPill(d.id, d.title, "emerald")))) : null;
+  const topicVerbsPops = topicVerbDecks.length ? el("section", { class: "mt-6 space-y-2" },
+    el("p", { class: "text-xs uppercase tracking-wide text-slate-500 px-0.5" }, "Verbos de este tema"),
+    carousel(
+      topicVerbDecks.map((d) => el("div", { class: "shrink-0" }, bonusPill(d.id, d.title, "emerald"))),
+      { ariaLabel: "Verbos de este tema" },
+    )) : null;
 
   // Burbujas circulares "Para pasar esta unidad": el examen + (si la unidad
   // los exige) los mazos requeridos. Flotan con su propio ritmo (.robot-float
@@ -433,7 +444,7 @@ function grammarInputPop(unit, user) {
 function miniPop(label, sub, icon, gradient, onclick) {
   return el("button", {
     type: "button",
-    class: `flex flex-col items-center justify-center gap-1 rounded-2xl p-3 min-h-[92px] text-white shadow-lg ` +
+    class: `w-full h-full flex flex-col items-center justify-center gap-1 rounded-2xl p-3 min-h-[92px] text-white shadow-lg ` +
       `bg-gradient-to-br ${gradient} hover:brightness-110 focus:outline focus:outline-2 focus:outline-white/70 text-center`,
     onclick,
     "aria-label": label + ": " + sub,
