@@ -36,14 +36,22 @@ function buildAdjustPrompt(cv, request) {
   );
 }
 
-/** Separa la nota corta (espanol) del CV completo actualizado. */
+/**
+ * Separa la nota corta (espanol) del CV completo actualizado.
+ *
+ * Si la IA no sigue el formato pedido (pasa, aunque sea raro), `cv` vuelve
+ * `null` A PROPOSITO: es mas seguro mostrarle al alumno la respuesta cruda y
+ * dejar su CV actual INTACTO que arriesgarse a reemplazarlo con texto
+ * conversacional de la IA (eso podria terminar guardandose en su perfil via
+ * features/cv-save-guide.js si despues toca "Guardar").
+ */
 function parseAdjustReply(text) {
   const raw = String(text || "");
   const idx = raw.indexOf(MARKER);
-  if (idx === -1) return { note: "", cv: raw.trim() }; // sin el formato esperado: al menos devolvemos lo que llego
+  if (idx === -1) return { note: raw.trim(), cv: null };
   const note = raw.slice(0, idx).replace(/^\s*NOTA:\s*/i, "").trim();
   const cv = raw.slice(idx + MARKER.length).trim();
-  return { note, cv };
+  return { note, cv: cv || null };
 }
 
 /**
@@ -58,7 +66,10 @@ export function buildCvRefineChat({ initialCv, level = "B1", onUpdated }) {
   let currentCv = initialCv;
   const recruiter = () => getTeacherName("interview");
 
-  const log = el("div", { class: "space-y-2" });
+  const log = el("div", {
+    class: "space-y-2", role: "log", "aria-live": "polite",
+    "aria-label": "Chat de ajustes del CV",
+  });
   const status = el("p", { class: "text-xs text-slate-500 min-h-[1rem] mt-2", role: "status" }, "");
   const input = el("input", { type: "text", maxlength: "300", autocomplete: "off",
     class: "flex-1 rounded-xl bg-slate-800 border border-slate-700 px-3 py-2.5 text-slate-100 " +
@@ -96,8 +107,16 @@ export function buildCvRefineChat({ initialCv, level = "B1", onUpdated }) {
     }
 
     const { note, cv } = parseAdjustReply(answer);
-    if (cv) { currentCv = cv; onUpdated(cv); }
-    log.append(bubble(note || "Listo, ya actualic\u00e9 tu CV arriba.", false));
+    if (cv) {
+      currentCv = cv;
+      onUpdated(cv);
+      log.append(bubble(note || "Listo, ya actualic\u00e9 tu CV arriba.", false));
+    } else {
+      // La IA no devolvio el formato esperado: el CV de arriba NO se toca
+      // (mejor eso a reemplazarlo con texto conversacional). Se le muestra
+      // al alumno lo que si llego, por si igual le sirve.
+      log.append(bubble(note || "No logr\u00e9 aplicar ese ajuste al formato del CV. \u00bfPuedes intentar decirlo distinto?", false));
+    }
     status.textContent = "";
     input.focus();
   }
