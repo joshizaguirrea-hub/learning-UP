@@ -265,6 +265,17 @@ Version actual: **v0.386.0**  ·  Ultima actualizacion del roadmap: 2026-11-30
 
 ## Enviado recientemente (resumen — detalle en BITACORA.md)
 
+- [x] **v0.388.0 — Plan de preparacion de entrevista con el CV guardado.**
+      Pedido de Joshua: ademas del refuerzo post-entrevista con Mathias
+      (v0.387.0), ahora Susan arma un plan ANTES de empezar el simulacro
+      (`features/interview.js::renderSetup()`), usando el CV guardado en
+      Busca empleo (`student_profiles.cv_text`) o uno pegado al momento
+      (efimero, no se guarda). El plan trae: fortalezas del CV para ESE
+      puesto, preguntas probables, historias STAR sugeridas, temas a repasar
+      y una cosa a cuidar. Nuevo `core/interview-plan.js` (prompt puro). Se
+      exportan `buildResultBlock`/`stripMd` de `cv-coach.js` para reusar el
+      mismo bloque de resultado (copiar/descargar), sin duplicar UI.
+
 - [x] **v0.387.0 — Mathias usa el CV para armar el plan post-entrevista.**
       Pedido de Joshua: Susan sigue siendo la DUENA de la entrevista de
       principio a fin; al terminar, Mathias (ya conectado con la bitacora de
