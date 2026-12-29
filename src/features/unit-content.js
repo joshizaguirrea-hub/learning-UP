@@ -4,11 +4,11 @@
  * Capa de feature (presentacion). Rediseno estilo "catalogo de clases" (ver
  * ui/hub-ui.js::activityCard, la misma pieza que usa features/speaking-screen.js
  * -- DRY): una tarjeta PROTAGONISTA con el profe (toca para preguntar que
- * falta) y, debajo, las 6 competencias como tarjetas BANNER a todo lo ancho,
- * una por fila (ver ui/hub-ui.js::activityBanner, pedido textual de Joshua:
- * estilo Fit Match, "Que quieres entrenar hoy" -- GIM/CrossFit una debajo de
- * otra), en vez de POPs circulares orbitando O una cuadricula de 2-3 por fila
- * -- aprovecha el 100% del ancho de la pantalla en cada fila.
+ * falta) y, debajo, las 6 competencias como tarjetas BANNER grandes en un
+ * CARRIL HORIZONTAL con flechas izquierda/derecha (ver ui/carousel.js, pedido
+ * de Joshua: "tarjetas grandes que funcionen como carril donde tenga flecha
+ * de derecha-izquierda", SOLO dentro de la pantalla de unidad -- Inicio y
+ * "Tu curso" no llevan este carril, solo el mosaico de unidades).
  * Al tocar una tarjeta, el profe DA la clase de esa competencia con el
  * contenido real de la unidad (features/skill-class.js). Debajo, lo necesario
  * para pasar la unidad, el cuento, la videollamada y los bonos.
@@ -24,6 +24,7 @@ import { robotName, teacherPortraitSrc } from "../ui/robot.js";
 import { el } from "../ui/dom.js";
 import { accentGrad } from "../ui/theme.js";
 import { activityCard, activityBanner } from "../ui/hub-ui.js";
+import { carousel } from "../ui/carousel.js";
 import { chip } from "../ui/badge.js";
 import { openStory } from "./story.js";
 import { openSkillClass, lessonForSkill } from "./skill-class.js";
@@ -119,12 +120,19 @@ export function unitContent(unit, progressMap, user, bonusDone = new Set()) {
     onClick: () => coach.mostrar(),
   });
 
-  // Las 6 competencias como LISTA de tarjetas BANNER a todo lo ancho (ver
-  // ui/hub-ui.js::activityBanner) -- una por fila, pedido textual de Joshua
-  // (estilo Fit Match: cada opcion ocupa el 100% del ancho, nunca comparte
-  // fila con otras 2-3 en una cuadricula apretada).
-  const list = el("section", { class: "space-y-3 sm:space-y-4" },
-    ...ORBIT.map((key) => skillCard(key, unit, progressMap, user, onSkillDone)));
+  // Las 6 competencias como CARRIL HORIZONTAL con flechas (ver ui/carousel.js,
+  // pedido de Joshua). Las tarjetas (ver ui/hub-ui.js::activityBanner) se
+  // envuelven en un ancho fijo -- activityBanner es w-full por diseño (se usa
+  // asi en ningun otro lado mas que aqui, ver grep), asi que w-full solo
+  // necesita un contenedor con ancho propio para convertirse en tarjeta de
+  // carril en vez de barra completa.
+  const list = el("section", { class: "space-y-2" },
+    el("p", { class: "text-xs uppercase tracking-wide text-slate-500 px-0.5" }, "Competencias de esta unidad"),
+    carousel(
+      ORBIT.map((key) => el("div", { class: "shrink-0 w-72 sm:w-80" },
+        skillCard(key, unit, progressMap, user, onSkillDone))),
+      { ariaLabel: "Competencias de esta unidad" },
+    ));
 
   // Fila de POPs pequenos (tarjeta rectangular): cuento, videollamada, input
   // gramatical y -si el idioma tiene guia- pronunciacion/repaso. El examen y
@@ -293,9 +301,10 @@ function boletinButton(unit, progressMap, user) {
 }
 
 /**
- * Tarjeta BANNER de una competencia (ver ui/hub-ui.js::activityBanner), a todo
- * lo ancho -- una por fila. Al tocarla, el profe da la clase de esa skill con
- * el contenido real de la unidad. Muestra un check verde si ya se completo.
+ * Tarjeta BANNER de una competencia (ver ui/hub-ui.js::activityBanner), ahora
+ * dentro de un carril horizontal con flechas (ver ui/carousel.js). Al tocarla,
+ * el profe da la clase de esa skill con el contenido real de la unidad.
+ * Muestra un check verde si ya se completo.
  */
 function skillCard(key, unit, progressMap, user, onSkillDone) {
   const meta = SKILL_META[key];

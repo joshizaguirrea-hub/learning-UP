@@ -25,7 +25,6 @@ import { hubCard } from "../ui/hub-ui.js";
 import { skeletonHub } from "../ui/skeleton.js";
 import { teacherName } from "../ui/robot.js";
 import { coachCard } from "./daily-guide.js";
-import { skillLane } from "./skill-lane.js";
 
 const PANEL = "bg-slate-900 border border-slate-800 rounded-2xl";
 
@@ -56,7 +55,6 @@ export async function renderStudent(container, user) {
     el("h1", { class: "sr-only" }, `Inicio de ${firstName(name)}`),
     profileCard(name, profile, xp, srs.learned, lessonsDone),
     coachCard(user, name, units, progressMap, profile.cefr_level),
-    skillLane(currentLangCode(), "compact"),
     hubGrid(profile, pct, currentLangCode())));
   focusMainHeading(container);
 }

@@ -15,7 +15,6 @@ import { accentGrad } from "../ui/theme.js";
 import { focusMainHeading } from "../ui/a11y.js";
 import { backHome, screenHeader } from "../ui/hub-ui.js";
 import { courseCards } from "./course-cards.js";
-import { skillLane } from "./skill-lane.js";
 import { skeletonHub } from "../ui/skeleton.js";
 
 export async function renderCourse(container, user) {
@@ -42,7 +41,6 @@ export async function renderCourse(container, user) {
       icon: ICONS.book, grad: accentGrad("brand"),
       title: "Tu curso", subtitle: `${profile.cefr_level} - ${units.length} temas`,
     }),
-    skillLane(currentLangCode(), "full"),
     courseCards(units, progressMap, bonusDone),
     units.length ? bonusCard() : emptyCourse()));
   focusMainHeading(container);
