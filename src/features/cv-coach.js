@@ -18,6 +18,11 @@
  *      ::buildSaveGuideBox) en student_profiles.cv_text -- el MISMO campo que
  *      usa "Busca empleo" (features/job-search.js). Si acepta, Mathias arma de
  *      una vez una guia de puntos fuertes + plan de entrevista con ese CV.
+ *
+ * CHAT DE AJUSTES (flujo "CV de alta calidad", pedido de Joshua): tras generar
+ * el CV, el alumno puede pedir correcciones puntuales en lenguaje natural
+ * ("no veo mi nombre", "agrega mi LinkedIn", "hazlo mas corto"...), igual que
+ * chatea con un asistente. Ver features/cv-chat-refine.js::buildCvRefineChat.
  */
 import { getStudentProfile, updateStudentProfile } from "../services/profiles.js";
 import { ICONS } from "../ui/icons.js";
@@ -31,6 +36,7 @@ import { extractTextFromFile } from "../ui/file-text.js";
 import { extractContactInfo, hasAnyContactInfo } from "../core/contact-extract.js";
 import { stripMd, buildResultBlock } from "./ai-result-block.js";
 import { buildSaveGuideBox } from "./cv-save-guide.js";
+import { buildCvRefineChat } from "./cv-chat-refine.js";
 import { getTeacherName } from "../ui/robot-prefs.js";
 
 // El CV es contexto de RECLUTAMIENTO -> habla el coach de entrevistas (Susan),
@@ -371,9 +377,23 @@ export async function renderCvCoach(container, user) {
       genBtn.disabled = false;
       if (error || !answer) { status.textContent = error || "No pude generarlo ahora. Vuelve a intentarlo en un momento."; return; }
       status.textContent = "Listo. Revisa, ajusta los placeholders y copialo.";
-      const cleaned = stripMd(answer);
-      out.replaceChildren(buildResultBlock(cleaned),
-        buildSaveGuideBox({ userId: user?.id, text: cleaned, jobTitle: v.jobTitle, level }));
+
+      // El CV es MUTABLE desde aqui: el chat de ajustes (pedido de Joshua: "no
+      // veo mi nombre" -> la IA lo corrige) puede reemplazarlo. resultBox se
+      // vuelve a pintar cada vez con el CV mas reciente; el chat (log de
+      // mensajes) NO se reconstruye, sigue mostrando el historial de pedidos.
+      let cv = stripMd(answer);
+      const resultBox = el("div", {});
+      function renderResult() {
+        resultBox.replaceChildren(buildResultBlock(cv),
+          buildSaveGuideBox({ userId: user?.id, text: cv, jobTitle: v.jobTitle, level }));
+      }
+      renderResult();
+      const chat = buildCvRefineChat({
+        initialCv: cv, level,
+        onUpdated: (newCv) => { cv = newCv; renderResult(); },
+      });
+      out.replaceChildren(resultBox, chat);
     }
 
     const backBtn = el("button", { type: "button",
