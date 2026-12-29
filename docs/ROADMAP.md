@@ -265,6 +265,17 @@ Version actual: **v0.386.0**  ·  Ultima actualizacion del roadmap: 2026-11-30
 
 ## Enviado recientemente (resumen — detalle en BITACORA.md)
 
+- [x] **v0.395.0 — Las tarjetas de competencias ya no truncan texto, mismo tamano.**
+      Pedido de Joshua: en el carril "Tu unidad", subtitulos largos (Gramatica
+      y estructuras, Comprension de lectura, Comprension auditiva) se
+      cortaban a la mitad ("Comprens...") y las tarjetas se veian de tamanos
+      distintos. Fix en `ui/hub-ui.js::activityBanner`: subtitulo pasa de
+      `truncate` (1 linea) a `line-clamp-2` (2 lineas completas, mismo patron
+      ya usado en `activityCard`/`close-reading.js`/`role-play.js`), y la
+      tarjeta crece de `h-24/h-28` a `h-28/h-32` para darle sitio. En
+      `unit-content.js` el contenedor de cada tarjeta pasa de `w-72/w-80` a
+      `w-80/w-96`. Todas las tarjetas del carril quedan con el mismo ancho y alto.
+
 - [x] **v0.394.0 — Boletin + Cuaderno en su propio carril, al final de la unidad.**
       Pedido de Joshua: mismo formato de carril (flechas, titulo) que Bonos/
       Verbos del tema, pero para "Boletin de la unidad" y "Cuaderno de la
