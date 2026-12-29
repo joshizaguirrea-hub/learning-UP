@@ -87,5 +87,11 @@ export const SKILL_META = {
     subtitle: "Analisis e interpretacion de textos",
     gradient: "from-violet-500 to-purple-800",
     icon: svg('<path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/>'),
+    // Ningun lesson.skills la usa TODAVIA (ver comentario arriba): a
+    // diferencia de las demas (que si tienen contenido real, solo que no
+    // siempre para TODOS los niveles), esta esta vacia para TODOS. Los
+    // carriles de acceso rapido (features/skill-lane.js) la excluyen con
+    // esta bandera para no prometer algo que hoy no existe en ningun lado.
+    comingSoon: true,
   },
 };
