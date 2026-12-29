@@ -6,6 +6,7 @@
  * el Worker (ver worker/README.md "Busca empleo"); el navegador nunca la ve.
  */
 import { BYMAX_WORKER_URL, bymaxAiEnabled } from "../config/bymax.js";
+import { countryFromText } from "../core/job-queries.js";
 
 /**
  * Busca vacantes segun los filtros del alumno.
@@ -25,7 +26,7 @@ export async function searchJobs({ role, location = "", modality = "", page = 1 
     const res = await fetch(base + "/jobs", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ role: puesto, location, modality, page }),
+      body: JSON.stringify({ role: puesto, location, modality, page, country: countryFromText(location) }),
     });
     const data = await res.json().catch(() => ({}));
     if (data && Array.isArray(data.jobs)) return { jobs: data.jobs };

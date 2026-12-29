@@ -1,7 +1,8 @@
 /**
  * features/job-search.js — "Busca empleo" (#/buscar-empleo).
  *
- * Filtro de vacantes + match contra tu CV. Dos pasos:
+ * Filtro de vacantes + match contra tu CV. Dos pasos (mas "Recomiendame", que
+ * arma las busquedas leyendo tu CV con core/job-queries.js):
  *  1) Filtros simples (puesto, ubicacion, modalidad) + CV opcional pegado o
  *     subido (ver ui/file-text.js, igual que cv-coach.js).
  *  2) Resultados de services/jobs.js (Worker -> JSearch).
@@ -27,6 +28,7 @@ import { extractTextFromFile } from "../ui/file-text.js";
 import { searchJobs } from "../services/jobs.js";
 import { askBymax } from "../services/bymax-ai.js";
 import { buildJobMatchPrompt, parseJobMatch } from "../core/job-match.js";
+import { buildJobQueriesPrompt, parseJobQueries } from "../core/job-queries.js";
 import { getStudentProfile, updateStudentProfile } from "../services/profiles.js";
 
 const PANEL = "bg-slate-900 border border-slate-800 rounded-2xl";
@@ -55,13 +57,13 @@ export async function renderJobSearch(container, user) {
       icon: ICONS.target, grad: "from-emerald-500 via-teal-600 to-teal-800",
       title: "Busca empleo", subtitle: "Vacantes reales + que tan bien te calzan segun tu CV",
     }),
-    filtersCard(state, () => runSearch(state, resultsBox)),
+    filtersCard(state, () => runSearch(state, resultsBox), () => runRecommend(state, resultsBox)),
     resultsBox));
   focusMainHeading(container);
 }
 
 /** Tarjeta de filtros: puesto, ubicacion, modalidad y CV opcional. */
-function filtersCard(state, onSearch) {
+function filtersCard(state, onSearch, onRecommend) {
   const roleInput = el("input", {
     type: "text", maxlength: "120", autocomplete: "off",
     class: "w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-slate-100 " +
@@ -138,6 +140,12 @@ function filtersCard(state, onSearch) {
       onSearch();
     },
   }, "Buscar vacantes \u2192");
+  const recommendBtn = el("button", {
+    type: "button",
+    class: "mt-2 w-full px-5 py-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-200 font-semibold " +
+      "hover:bg-emerald-500/20 focus:outline focus:outline-2 focus:outline-emerald-400",
+    onclick: onRecommend,
+  }, "Recomiendame vacantes con mi CV");
   roleInput.addEventListener("keydown", (e) => { if (e.key === "Enter") searchBtn.click(); });
 
   return el("div", { class: PANEL + " p-5 sm:p-6 space-y-3" },
@@ -152,7 +160,8 @@ function filtersCard(state, onSearch) {
     cvInput,
     el("div", { class: "flex items-center gap-3 flex-wrap" }, uploadLabel, fileStatus),
     el("div", { class: "flex items-center gap-3 flex-wrap" }, saveBtn, forgetBtn, cvStatus),
-    searchBtn);
+    searchBtn,
+    recommendBtn);
 }
 
 /** Guarda el CV en la cuenta del alumno. Solo al pulsar el boton (opt-in). */
@@ -184,21 +193,26 @@ async function runSearch(state, box) {
   announce("Buscando vacantes.");
   const { jobs, error } = await searchJobs({ role: state.role, location: state.location, modality: state.modality });
   if (error) {
-    box.replaceChildren(el("div", { class: PANEL + " p-5 text-center" },
-      el("p", { class: "text-amber-300 text-sm" }, error)));
+    box.replaceChildren(panelMessage(error, "text-amber-300"));
     return;
   }
   if (!jobs.length) {
-    box.replaceChildren(el("div", { class: PANEL + " p-5 text-center" },
-      el("p", { class: "text-slate-400 text-sm" }, "No encontre vacantes con esos filtros. Prueba con otro puesto o ubicacion.")));
+    box.replaceChildren(panelMessage("No encontre vacantes con esos filtros. Prueba con otro puesto o ubicacion."));
     return;
   }
 
+  await showJobs(state, box, jobs);
+}
+
+/** Pinta las vacantes: con CV las ordena por match; sin CV solo las lista.
+ * `intro` (opcional) va al inicio del resumen, ej. las busquedas que uso la IA. */
+async function showJobs(state, box, jobs, intro = "") {
+  const prefix = intro ? `${intro} \u00b7 ` : "";
   const cvText = state.cvText.trim();
   if (!cvText) {
     // Sin CV: nada que ordenar. Cada vacante con su boton manual de siempre.
     box.replaceChildren(
-      el("p", { class: "text-sm text-slate-400" }, `${jobs.length} vacantes encontradas`),
+      el("p", { class: "text-sm text-slate-400" }, `${prefix}${jobs.length} vacantes encontradas`),
       ...jobs.map((j) => jobCard(j, state)));
     return;
   }
@@ -214,10 +228,56 @@ async function runSearch(state, box) {
 
   box.replaceChildren(
     el("p", { class: "text-sm text-slate-400" },
-      `${jobs.length} vacantes encontradas` +
+      `${prefix}${jobs.length} vacantes encontradas` +
       (rest.length ? ` \u00b7 match autom\u00e1tico en las primeras ${toScore.length}, ordenadas de mejor a peor` : " \u00b7 ordenadas de mejor a peor match")),
     ...scored.map(({ job, match, error: e }) => jobCard(job, state, { match, error: e })),
     ...rest.map((j) => jobCard(j, state)));
+}
+
+/** "Recomiendame vacantes": la IA lee tu CV y arma 2 busquedas; juntamos los
+ * resultados sin repetidos y luego corre el mismo match automatico de siempre. */
+async function runRecommend(state, box) {
+  const cvText = state.cvText.trim();
+  if (!cvText) {
+    box.replaceChildren(panelMessage("Sube o pega tu CV para que te recomiende vacantes."));
+    return;
+  }
+  box.replaceChildren(el("p", { class: "text-slate-400 text-center py-6" }, "Leyendo tu CV para elegir las mejores busquedas..."));
+  announce("Leyendo tu CV.");
+  const { answer, error } = await askBymax({ mode: "job-queries", question: buildJobQueriesPrompt({ cvText }), role: "interview" });
+  const queries = error || !answer ? [] : parseJobQueries(answer);
+  if (!queries.length) {
+    box.replaceChildren(panelMessage(error || "No pude armar busquedas con tu CV ahora. Prueba el buscador manual."));
+    return;
+  }
+
+  box.replaceChildren(el("p", { class: "text-slate-400 text-center py-6" }, "Buscando vacantes para tu perfil..."));
+  const results = await Promise.all(
+    queries.map((q) => searchJobs({ role: q.role, location: q.location, modality: q.modality })));
+  const jobs = mergeJobs(results.flatMap((r) => r.jobs || []));
+  if (!jobs.length) {
+    const firstError = results.find((r) => r.error)?.error;
+    box.replaceChildren(panelMessage(firstError || "No encontre vacantes para tu perfil. Prueba el buscador manual."));
+    return;
+  }
+  await showJobs(state, box, jobs, `Busquedas: ${queries.map((q) => q.role).join(" + ")}`);
+}
+
+/** Quita vacantes repetidas (misma id, o mismo titulo + empresa + lugar). */
+function mergeJobs(list) {
+  const seen = new Set();
+  return list.filter((job) => {
+    const key = job.id || `${job.title}|${job.company}|${job.location}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+/** Aviso dentro de una tarjeta (vacio, error...). */
+function panelMessage(text, tone = "text-slate-400") {
+  return el("div", { class: PANEL + " p-5 text-center" },
+    el("p", { class: `${tone} text-sm` }, text));
 }
 
 /** Pide el match a la IA (puro, sin tocar el DOM) -- usado por el modo

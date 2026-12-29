@@ -113,6 +113,23 @@ CONSEJO: <1-2 frases concretas y accionables>
 - Se directo y honesto: el objetivo es que el candidato no pierda tiempo
   postulando a algo que no le calza, o que postule con confianza si si le calza.`;
 
+// Modo JOB-QUERIES: lee el CV y propone 2 busquedas de empleo en formato FIJO
+// (ver core/job-queries.js en el cliente). Los puestos van en INGLES porque
+// las vacantes de agregadores como Google for Jobs se publican mayormente ahi.
+const JOB_QUERIES_PROMPT = `Eres un reclutador senior que ayuda a un hispanohablante a
+encontrar vacantes reales dentro de la app "Learning UP". Te dan el CV/perfil
+del candidato (puede venir en espanol o ingles).
+
+REGLAS (OBLIGATORIAS):
+- Responde SOLO con 2 lineas, sin markdown, sin asteriscos, sin texto extra.
+- Formato exacto de cada linea:
+BUSQUEDA n: <puesto en INGLES, como se publicaria en LinkedIn> | <ciudad y pais donde vive el candidato, o vacio si busca remoto> | <remote|hybrid|onsite o vacio>
+- BUSQUEDA 1: el puesto que mas se parece a su experiencia actual.
+- BUSQUEDA 2: una alternativa cercana (variante del puesto o un nivel distinto),
+  preferiblemente remota para ampliar el alcance.
+- No inventes experiencia: basate solo en lo que dice el CV.
+- Si el CV no trae ciudad, deja ese campo vacio.`;
+
 // Modo CONVERSACION: Bymax es un companero de charla en INGLES, guiado por tema
 // y nivel MCER. Inmersion real con ayuda en espanol si el alumno se traba.
 const CONVERSATION_PROMPT = `Eres "{TEACHER}", un companero de conversacion en INGLES dentro de
@@ -1096,8 +1113,8 @@ async function handleChat(request, env, origin, economico) {
   // Gemini Flash, y cuesta centimos. El tope sigue existiendo para que nadie
   // mande un libro entero.
   const esCv = String(body.topic || "").trim().toLowerCase() === "cv";
-  const esJobMatch = body.mode === "job-match";
-  const TOPE_PREGUNTA = (esCv || esJobMatch) ? 24000 : 800;
+  const esJobMode = body.mode === "job-match" || body.mode === "job-queries";
+  const TOPE_PREGUNTA = (esCv || esJobMode) ? 24000 : 800;
 
   const question = String(body.question || "").slice(0, TOPE_PREGUNTA).trim();
   const context = String(body.context || "").slice(0, 600).trim();
@@ -1122,6 +1139,7 @@ async function handleChat(request, env, origin, economico) {
   // CV: prompt dedicado (reclutador, sin saludos) aunque el mode sea "chat".
   const isCv = topic === "cv";
   const isJobMatch = body.mode === "job-match";
+  const isJobQueries = body.mode === "job-queries";
   // "PROFUNDIZAR" (vocab-class.js / bonus.js, mismo flag que ya usamos para la
   // excepcion de idioma): pide 3 ejemplos COMPLETOS con estructura+regla cada
   // uno, mas nota gramatical, mas conjugacion -- es, de lejos, el pedido mas
@@ -1138,6 +1156,7 @@ async function handleChat(request, env, origin, economico) {
     : isAssistant ? ASSISTANT_PROMPT
     : isConversation ? CONVERSATION_PROMPT
     : isJobMatch ? JOB_MATCH_PROMPT
+    : isJobQueries ? JOB_QUERIES_PROMPT
     : isCv ? CV_PROMPT
     : SYSTEM_PROMPT;
 
@@ -1433,6 +1452,10 @@ async function handleJobSearch(request, env, origin) {
   // modality: "remote" | "hybrid" | "onsite" | "" (cualquiera)
   const modality = String(body.modality || "").toLowerCase();
   const page = Math.max(1, Math.min(5, Number(body.page) || 1));
+  // country: codigo ISO de 2 letras ("cr", "us"...). JSearch busca por defecto
+  // en EE. UU., asi que el cliente lo manda segun la ubicacion. Lo validamos.
+  const countryRaw = String(body.country || "").toLowerCase();
+  const country = /^[a-z]{2}$/.test(countryRaw) ? countryRaw : "us";
 
   // JSearch combina el puesto + ubicacion en una sola query de texto libre.
   let query = role;
@@ -1440,7 +1463,7 @@ async function handleJobSearch(request, env, origin) {
   if (modality === "remote") query += " remote";
 
   const qs = new URLSearchParams({
-    query, page: String(page), num_pages: "1",
+    query, page: String(page), num_pages: "1", country,
     ...(modality === "remote" ? { remote_jobs_only: "true" } : {}),
   });
 
