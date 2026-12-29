@@ -114,13 +114,15 @@ TEMPLATE = """<!doctype html>
   <section class="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 sm:p-5 mb-8">
     <h2 class="font-bold text-amber-200">Que arregla este despliegue</h2>
     <p class="mt-1.5 text-sm text-amber-100/90 leading-relaxed">
-      <b>1) Vocabulario nuevo visible en vivo.</b> Cuando Megan ensena una palabra que el
-      alumno no sabia, ahora la marca con una linea "VOCAB:" -- el cliente la detecta y la
-      agrega sola a "Tu guia de clase" (panel lateral de Gramatica), sin perderla en el chat.<br>
-      <b>2) Japones: romaji SIEMPRE, no solo en la palabra suelta.</b> Pedido real: "es una
-      lengua muy extrana para el latino, pon como se pronuncia en CADA ejemplo donde haya
-      escritura". Ahora toda oracion de ejemplo en japones trae su romaji al lado, no solo
-      el vocabulario nuevo.
+      <b>1) Busca empleo (nuevo).</b> Endpoint <code>/jobs</code>: busca vacantes reales
+      (JSearch) y calcula el match contra tu CV. Necesita el secret <code>RAPIDAPI_KEY</code>
+      (ver worker/README.md, "Busca empleo") -- sin el, esa pantalla avisa con un error claro.<br>
+      <b>2) Mathias (Habla libre) ya no deja la guia lateral vacia.</b> Ahora marca
+      "PUNTO_CLAVE:" (ideas a recordar) y "PRACTICA:" (ejercicios sugeridos, con boton
+      para llenarlos solo) -- antes solo Gramatica tenia ese panel con contenido real.<br>
+      <b>3) VOCAB ya no marca gramatica como si fuera vocabulario.</b> Bug real: Mathias
+      etiquetaba "have"/"has" o "past participle" como VOCAB, con traducciones sin sentido
+      ("have" = "he/hemos"). Ahora VOCAB es solo para palabras de CONTENIDO reales.
     </p>
   </section>
 
