@@ -8,6 +8,14 @@
  *
  * Reutiliza el motor de voz (askBymax + createDictation + speakBilingual) y el
  * motor anti-spanglish, igual que la Llamada con Bymax. Soporta voz y texto.
+ *
+ * PLAN DE PREPARACION CON EL CV (pedido de Joshua): antes de empezar, el
+ * alumno puede pedirle a Susan (misma profe de la entrevista) un plan armado
+ * con su CV guardado en "Busca empleo" (student_profiles.cv_text) o uno
+ * pegado al momento -- fortalezas a resaltar, preguntas probables, historias
+ * STAR y temas a repasar (ver core/interview-plan.js::buildInterviewPlanPrompt
+ * y renderSetup() mas abajo). Reusa el mismo bloque de resultado que CV Coach
+ * (features/cv-coach.js::buildResultBlock) para no duplicar UI.
  */
 import { el } from "../ui/dom.js";
 import { teacherName } from "../ui/robot.js";
@@ -20,6 +28,9 @@ import { speechSupported } from "../ui/mic.js";
 import { createLiveMic } from "../ui/live-mic.js";
 import { askBymax } from "../services/bymax-ai.js";
 import { bymaxAiEnabled } from "../config/bymax.js";
+import { getStudentProfile } from "../services/profiles.js";
+import { buildInterviewPlanPrompt } from "../core/interview-plan.js";
+import { buildResultBlock, stripMd } from "./cv-coach.js";
 import { ICONS } from "../ui/icons.js";
 import { recordSpeakingScore } from "../core/speaking-score.js";
 import { recordInterview, setNextAppointment, downloadIcs, lastImprovements } from "../core/interview-log.js";
@@ -121,6 +132,65 @@ export function openInterview(opts = {}) {
       placeholder: "Opcional: pega la descripci\u00f3n de la vacante o responsabilidades clave. Cuanto m\u00e1s detalle, m\u00e1s realista la entrevista.",
     });
 
+    // ---- Plan de preparacion con tu CV (pedido de Joshua) --------------------
+    // Reusa el CV guardado en "Busca empleo" (student_profiles.cv_text) o uno
+    // pegado al momento (efimero, no se guarda) + el puesto/empresa/seniority/
+    // detalles de ARRIBA -- cero campos nuevos que repetir. Lo arma Susan
+    // misma (el coach de entrevistas), ANTES de empezar el simulacro.
+    const cvPasteInput = el("textarea", {
+      id: "iv-cv-paste", rows: "5", maxlength: "8000",
+      class: "w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-slate-100 " +
+        "placeholder:text-slate-500 focus:outline focus:outline-2 focus:outline-emerald-400 resize-none hidden",
+      placeholder: "No encontr\u00e9 un CV guardado: pega aqu\u00ed el tuyo (solo para este plan, no se guarda).",
+    });
+    const planStatus = el("p", { class: "mt-2 text-xs text-slate-500 min-h-[1rem]", role: "status" }, "");
+    const planOut = el("div", { class: "mt-3" });
+    const planBtn = el("button", {
+      type: "button",
+      class: "mt-3 w-full px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-semibold " +
+        "hover:brightness-110 focus:outline focus:outline-2 focus:outline-emerald-300 disabled:opacity-50",
+      onclick: generatePlan,
+    }, "\uD83D\uDCDD Generar mi plan de entrevista con mi CV");
+
+    async function generatePlan() {
+      const role = roleInput.value.trim();
+      if (!role) { err.classList.remove("hidden"); roleInput.focus(); return; }
+      if (!bymaxAiEnabled) { planStatus.textContent = "La IA no est\u00e1 activa ahora."; return; }
+
+      planBtn.disabled = true;
+      planOut.replaceChildren();
+      let cvText = cvPasteInput.value.trim();
+      if (!cvText) {
+        planStatus.textContent = "Buscando tu CV guardado...";
+        const profile = await getStudentProfile(userId).catch(() => null);
+        cvText = profile?.cv_text || "";
+      }
+      if (!cvText) {
+        planBtn.disabled = false;
+        cvPasteInput.classList.remove("hidden");
+        planStatus.textContent = "No encontr\u00e9 un CV guardado (Busca empleo). Pega el tuyo arriba y vuelve a intentar.";
+        cvPasteInput.focus();
+        return;
+      }
+
+      planStatus.textContent = name + " est\u00e1 armando tu plan (puede tardar unos segundos)...";
+      const question = buildInterviewPlanPrompt({
+        role, company: companyInput.value.trim(), seniority, details: detailsInput.value.trim(), cvText,
+      });
+      const { answer, error } = await askBymax({ mode: "chat", topic: "cv", level, question, role: "interview" });
+      planBtn.disabled = false;
+      if (error || !answer) { planStatus.textContent = error || "No pude generar el plan ahora. Intenta de nuevo."; return; }
+      planStatus.textContent = "Listo. Rev\u00edsalo y luego empieza tu entrevista.";
+      planOut.replaceChildren(buildResultBlock(stripMd(answer)));
+    }
+
+    const planSection = el("div", { class: "mt-4 rounded-2xl bg-emerald-500/5 border border-emerald-500/25 p-4" },
+      el("p", { class: "font-bold text-emerald-200 text-sm" }, "\uD83C\uDFAF Prep\u00e1rate con tu CV"),
+      el("p", { class: "text-xs text-slate-400 mt-0.5" },
+        "Usa tu CV guardado en Busca empleo (o pega uno) para ver fortalezas a resaltar, preguntas " +
+        "probables, historias STAR y temas a repasar antes de empezar."),
+      cvPasteInput, planBtn, planStatus, planOut);
+
     // Modo preguntas trampa: activa las clasicas dificiles de descarte.
     let curveballs = false;
     const curveToggle = el("button", {
@@ -167,6 +237,7 @@ export function openInterview(opts = {}) {
       el("div", { class: "flex flex-wrap gap-2" }, ...senPills),
       el("label", { class: "block mt-3 text-xs uppercase tracking-wide text-slate-500 mb-1" }, "Detalles de la vacante"),
       detailsInput,
+      planSection,
       el("div", { class: "mt-3" }, curveToggle),
       el("p", { class: "mt-4 text-xs uppercase tracking-wide text-slate-500 mb-1" }, "\u00bfC\u00f3mo quieres responder?"),
       el("div", { class: "flex gap-2" }, voiceBtn, textBtn),

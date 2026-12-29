@@ -138,10 +138,14 @@ export const CV_MODES = [
   },
 ];
 
-function stripMd(t) { return String(t).replace(/\*\*/g, "").replace(/[*_`]/g, "").replace(/^#+\s*/gm, ""); }
+export function stripMd(t) { return String(t).replace(/\*\*/g, "").replace(/[*_`]/g, "").replace(/^#+\s*/gm, ""); }
 
-/** Bloque de resultado (copiar + descargar + texto) reutilizado por Pro y modos. */
-function buildResultBlock(text) {
+/**
+ * Bloque de resultado (copiar + descargar + texto) reutilizado por Pro y modos,
+ * y por features/interview.js para el "Plan de preparacion de entrevista"
+ * (mismo look, un solo punto de verdad para "como mostramos texto generado").
+ */
+export function buildResultBlock(text) {
   const pre = el("div", { class: "rounded-2xl bg-slate-950/60 border border-slate-800 p-4 whitespace-pre-wrap text-slate-100 text-sm leading-relaxed" }, text);
   const copyBtn = el("button", { type: "button",
     class: "inline-flex items-center gap-2 border border-indigo-500/40 bg-indigo-500/10 text-indigo-200 px-3 py-2 rounded-xl hover:bg-indigo-500/20",
