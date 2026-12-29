@@ -1,3 +1,5 @@
+import { redactContactInfo } from "./pii-redact.js";
+
 /**
  * core/job-match.js — Motor PURO del match "vacante vs mi CV".
  *
@@ -7,9 +9,9 @@
  * con node. El fetch vive en services/bymax-ai.js (mode: "job-match", ver
  * worker/bymax-worker.js JOB_MATCH_PROMPT para el contrato exacto del formato).
  *
- * PRIVACIDAD: igual que cv-coach.js, el texto del CV es EFIMERO -- vive solo
- * en memoria mientras la pantalla de Busca empleo esta abierta, nunca se
- * guarda en localStorage ni en la base.
+ * PRIVACIDAD: antes de salir a la IA, el CV pasa por redactContactInfo()
+ * (correo, telefono y enlaces se ocultan). El CV completo solo queda guardado
+ * si el alumno lo decide (ver features/job-search.js).
  */
 
 const VERDICT_TONE = {
@@ -27,7 +29,7 @@ const VERDICT_TONE = {
  * @returns {string}
  */
 export function buildJobMatchPrompt({ jobTitle, jobDescription, cvText }) {
-  const cv = (cvText || "").trim();
+  const cv = redactContactInfo((cvText || "").trim());
   return `VACANTE: ${jobTitle || "(sin titulo)"}\n\nDESCRIPCION DE LA VACANTE:\n${jobDescription || "(sin descripcion)"}\n\n` +
     (cv ? `CV / PERFIL DEL CANDIDATO:\n${cv}` : "CV / PERFIL DEL CANDIDATO: (el candidato no pego su CV todavia)");
 }

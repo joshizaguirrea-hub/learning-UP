@@ -1,3 +1,5 @@
+import { redactContactInfo } from "./pii-redact.js";
+
 /**
  * core/job-queries.js — Motor PURO de "Recomiendame vacantes con mi CV".
  *
@@ -51,7 +53,7 @@ export function countryFromText(location) {
  * @returns {string}
  */
 export function buildJobQueriesPrompt({ cvText }) {
-  return `CV / PERFIL DEL CANDIDATO:\n${String(cvText || "").trim()}`;
+  return `CV / PERFIL DEL CANDIDATO:\n${redactContactInfo(String(cvText || "").trim())}`;
 }
 
 /**

@@ -530,5 +530,5 @@ function privacyNote() {
   return el("div", { class: "flex items-start gap-2 rounded-xl bg-slate-800/50 border border-slate-700 p-3" },
     el("span", { class: "w-5 h-5 text-emerald-300 shrink-0 mt-0.5", html: ICONS.lock }),
     el("p", { class: "text-xs text-slate-400" },
-      "Privacidad: lo que pegues aqui es efimero. No se guarda en tu cuenta ni en el dispositivo; solo se usa para esta consulta."));
+      "Privacidad: lo que pegues aqui se envia a la IA para esta consulta y no se guarda en tu cuenta. Tus datos de contacto solo se guardan si tu lo confirmas."));
 }

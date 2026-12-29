@@ -153,9 +153,18 @@ function filtersCard(state, onSearch, onRecommend) {
     el("label", { class: "block text-xs uppercase tracking-wide text-slate-500" }, "Tu CV (opcional: con esto ordeno el match solo)"),
     cvInput,
     el("div", { class: "flex items-center gap-3 flex-wrap" }, uploadLabel, fileStatus),
+    cvPrivacyNote(),
     el("div", { class: "flex items-center gap-3 flex-wrap" }, saveBtn, forgetBtn, cvStatus),
     searchBtn,
     recommendBtn);
+}
+
+/** Aviso de privacidad del CV (dato personal). Debe decir la verdad: lo que se
+ * guarda y lo que sale a la IA. */
+function cvPrivacyNote() {
+  return el("p", { class: "text-xs text-slate-400" },
+    "Privacidad: si guardas tu CV, queda en tu cuenta con tus datos de contacto y puedes borrarlo cuando quieras. " +
+    "Para buscar vacantes, el correo, el telefono y los enlaces se ocultan antes de enviarlo a la IA.");
 }
 
 /** Guarda el CV en la cuenta del alumno. Solo al pulsar el boton (opt-in). */
