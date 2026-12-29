@@ -208,12 +208,16 @@ export function unitContent(unit, progressMap, user, bonusDone = new Set()) {
 
   // Boletin + Cuaderno, tambien en carril (mismo formato que los demas,
   // pedido de Joshua) y AL FINAL de la pantalla: son el cierre/repaso de la
-  // unidad, no un tramite a mitad de camino.
+  // unidad, no un tramite a mitad de camino. ALTURA FIJA en el contenedor
+  // (h-20 sm:h-24), no "h-full" solo: sin una altura explicita en la celda,
+  // cada boton medía lo que media SU PROPIO texto ("Boletin de la unidad
+  // (resumen)" se parte en 2 lineas y queda mas alto que "Cuaderno de la
+  // unidad" en una sola) -- quedaban dispares pese al mismo ancho.
   const summary = el("section", { class: "mt-6 space-y-2" },
     el("p", { class: "text-xs uppercase tracking-wide text-slate-500 px-0.5" }, "Resumen de la unidad"),
     carousel(
       [boletinButton(unit, progressMap, user), notebookButton(unit, user)]
-        .map((btn) => el("div", { class: "shrink-0 w-64 sm:w-72" }, btn)),
+        .map((btn) => el("div", { class: "shrink-0 w-64 sm:w-72 h-20 sm:h-24" }, btn)),
       { ariaLabel: "Resumen de la unidad" },
     ));
 
