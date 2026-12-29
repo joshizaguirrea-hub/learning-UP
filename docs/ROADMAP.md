@@ -265,6 +265,17 @@ Version actual: **v0.386.0**  ·  Ultima actualizacion del roadmap: 2026-11-30
 
 ## Enviado recientemente (resumen — detalle en BITACORA.md)
 
+- [x] **v0.390.0 — Chat de ajustes en lenguaje natural para el CV generado.**
+      Pedido de Joshua: "si veo que no se agrego mi nombre o mi correo, poder
+      decirlo, igual que hablo contigo". Tras generar el CV de alta calidad
+      (v0.389.0), el alumno puede pedir correcciones puntuales ("no veo mi
+      nombre", "agrega mi LinkedIn", "hazlo mas corto"...) en un mini chat.
+      Nuevo `features/cv-chat-refine.js`: cada turno manda el CV ACTUAL
+      completo + el pedido (autocontenido, sin depender de un historial
+      largo), la IA responde con una nota corta + el CV completo actualizado.
+      El resultado y el boton de guardar se re-pintan con la version mas
+      reciente cada vez; el chat conserva su historial visual.
+
 - [x] **v0.389.0 — Flujo inteligente del CV: ATS -> reestructura -> ¿guardar? -> guia de Mathias.**
       Pedido de Joshua: un solo flujo de punta a punta. 1) Sube el CV en "CV de
       alta calidad" (cv-coach.js), la IA lo corrige para pasar el filtro ATS y
