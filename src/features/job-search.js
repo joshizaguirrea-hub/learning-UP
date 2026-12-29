@@ -223,6 +223,14 @@ async function showJobs(state, box, jobs, intro = "") {
     ...scored.map(({ job, match, error: e }) => jobCard(job, state, { match, error: e })));
 }
 
+/** Busca una de las busquedas de la IA. Si la ciudad no trae nada (JSearch casi
+ * no tiene vacantes locales de todos los paises), repite en remoto internacional. */
+async function searchWithFallback(q) {
+  const first = await searchJobs({ role: q.role, location: q.location, modality: q.modality });
+  if ((first.jobs && first.jobs.length) || !q.location) return first;
+  return searchJobs({ role: q.role, location: "", modality: "remote" });
+}
+
 /** "Recomiendame vacantes": la IA lee tu CV y arma 2 busquedas; juntamos los
  * resultados sin repetidos y luego corre el mismo match automatico de siempre. */
 async function runRecommend(state, box) {
@@ -241,12 +249,12 @@ async function runRecommend(state, box) {
   }
 
   box.replaceChildren(el("p", { class: "text-slate-400 text-center py-6" }, "Buscando vacantes para tu perfil..."));
-  const results = await Promise.all(
-    queries.map((q) => searchJobs({ role: q.role, location: q.location, modality: q.modality })));
+  const results = await Promise.all(queries.map(searchWithFallback));
   const jobs = mergeJobs(results.flatMap((r) => r.jobs || []));
   if (!jobs.length) {
     const firstError = results.find((r) => r.error)?.error;
-    box.replaceChildren(panelMessage(firstError || "No encontre vacantes para tu perfil. Prueba el buscador manual."));
+    box.replaceChildren(panelMessage(
+      firstError || `No encontre vacantes para: ${queries.map((q) => q.role).join(" + ")}. Prueba el buscador manual.`));
     return;
   }
   await showJobs(state, box, jobs, `Busquedas: ${queries.map((q) => q.role).join(" + ")}`);
