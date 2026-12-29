@@ -331,6 +331,12 @@ body.lesson-mode #app > * { animation: none; }
 }
 .group:hover .card-sheen::after { transform: translateX(130%); }
 
+/* Carril ESTILO NETFLIX (features/skill-lane.js, pedido de Joshua): oculta la
+ * barra de scroll fea del navegador en filas horizontales, sin quitar el
+ * scroll en si (se sigue pudiendo arrastrar/swipe con normalidad). */
+.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
 /* Burbuja del Profe Robo: colita del bocadillo. */
 .robot-bubble { position: relative; }
 .robot-bubble::before {
