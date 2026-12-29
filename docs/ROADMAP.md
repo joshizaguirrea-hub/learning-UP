@@ -265,6 +265,17 @@ Version actual: **v0.386.0**  ·  Ultima actualizacion del roadmap: 2026-11-30
 
 ## Enviado recientemente (resumen — detalle en BITACORA.md)
 
+- [x] **v0.397.0 — Un solo tamano de tarjeta para los 3 carriles grandes.**
+      Joshua: "necesito las tarjetas de igual tamano, para que los carriles se
+      vean bonitos". El problema real no era DENTRO de cada carril (eso ya
+      quedaba parejo tras v0.395/v0.396) sino ENTRE carriles: "Tu unidad"
+      (competencias) tenia tarjetas grandes, "Actividades extra" chicas,
+      "Resumen de la unidad" medianas -- el conjunto se veia disparejo al
+      bajar la pantalla. Nueva constante `BIG_CARD_CLS` (`w-80 sm:w-96 h-28
+      sm:h-32`) aplicada a los 3 carriles de tarjetas grandes. Los carriles de
+      pastillas (Bonos/Verbos de este tema) no cambian -- son etiquetas
+      cortas, no tarjetas.
+
 - [x] **v0.396.0 — Boletin y Cuaderno quedan del mismo alto en su carril.**
       Joshua reporto que seguian viendose dispares tras v0.395.0 (el carril de
       competencias ya quedo bien, pero "Resumen de la unidad" no): "Boletin de
