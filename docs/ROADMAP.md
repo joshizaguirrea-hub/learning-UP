@@ -265,6 +265,18 @@ Version actual: **v0.386.0**  ·  Ultima actualizacion del roadmap: 2026-11-30
 
 ## Enviado recientemente (resumen — detalle en BITACORA.md)
 
+- [x] **v0.392.0 — El carril de competencias va SOLO dentro de la unidad, con flechas.**
+      Correccion de Joshua sobre v0.391.0: el carril de habilidades NO debe
+      vivir en Inicio ni en "Tu curso" (ahi solo va el mosaico de unidades) --
+      se revierte `features/skill-lane.js` de esas pantallas y se borra el
+      archivo (quedaba huerfano). En su lugar, las 6 competencias DENTRO de
+      cada unidad (`features/unit-content.js`) pasan de lista vertical a
+      CARRIL HORIZONTAL con flechas izquierda/derecha (nuevo `ui/carousel.js`,
+      presentacion pura y reusable: recibe tarjetas ya armadas, las envuelve
+      en scroll horizontal + 2 botones que mueven el scroll, y los deshabilita
+      solos en cada extremo). Se revierte tambien `comingSoon` de "literature"
+      en skill-meta.js (ya no la consumia nadie).
+
 - [x] **v0.391.0 — Carril de competencias por habilidad (Grammar, Vocabulary...).**
       Pedido de Joshua, inspirado en la caratula de otra app: tarjetas de
       colores por competencia ("Grammar Boost", "Word Mastery"). Resulto que
