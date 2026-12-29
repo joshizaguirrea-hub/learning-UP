@@ -37,13 +37,18 @@
   <section class="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 sm:p-5 mb-8">
     <h2 class="font-bold text-amber-200">Que arregla este despliegue</h2>
     <p class="mt-1.5 text-sm text-amber-100/90 leading-relaxed">
-      <b>1) Busca empleo (nuevo).</b> Endpoint <code>/jobs</code>: busca vacantes reales
+      <b>1) Mathias suena menos robotico al saludar.</b> Bug real: el saludo de
+      "Habla con Mathias" enumeraba las 3 opciones completas ("Podemos conversar
+      libremente sobre..., o tambien puedo ayudarte con...") como un menu leido
+      de corrido. Ahora saluda corto y casual, con 1-2 ejemplos sueltos, no una
+      lista exhaustiva.<br>
+      <b>2) Busca empleo (nuevo).</b> Endpoint <code>/jobs</code>: busca vacantes reales
       (JSearch) y calcula el match contra tu CV. Necesita el secret <code>RAPIDAPI_KEY</code>
       (ver worker/README.md, "Busca empleo") -- sin el, esa pantalla avisa con un error claro.<br>
-      <b>2) Mathias (Habla libre) ya no deja la guia lateral vacia.</b> Ahora marca
+      <b>3) Mathias (Habla libre) ya no deja la guia lateral vacia.</b> Ahora marca
       "PUNTO_CLAVE:" (ideas a recordar) y "PRACTICA:" (ejercicios sugeridos, con boton
       para llenarlos solo) -- antes solo Gramatica tenia ese panel con contenido real.<br>
-      <b>3) VOCAB ya no marca gramatica como si fuera vocabulario.</b> Bug real: Mathias
+      <b>4) VOCAB ya no marca gramatica como si fuera vocabulario.</b> Bug real: Mathias
       etiquetaba "have"/"has" o "past participle" como VOCAB, con traducciones sin sentido
       ("have" = "he/hemos"). Ahora VOCAB es solo para palabras de CONTENIDO reales.
     </p>
@@ -69,7 +74,7 @@
     </li>
     <li class="step relative pl-10">
       <h3 class="font-semibold text-white">Copia el codigo de abajo y pegalo</h3>
-      <p class="text-sm text-slate-400 mt-0.5">Usa el boton <b>Copiar todo</b>. Son 1469 lineas.</p>
+      <p class="text-sm text-slate-400 mt-0.5">Usa el boton <b>Copiar todo</b>. Son 1475 lineas.</p>
     </li>
     <li class="step relative pl-10">
       <h3 class="font-semibold text-white">Dale a <b>Deploy</b></h3>
@@ -117,7 +122,7 @@
     <div class="flex items-center gap-3 px-4 py-3 bg-slate-900 border-b border-slate-700 sticky top-0 z-10">
       <div class="flex-1 min-w-0">
         <p class="font-semibold text-white text-sm truncate">worker/bymax-worker.js</p>
-        <p class="text-xs text-slate-500">1469 lineas &middot; 77.5 KB &middot; commit dd40d9d 2026-12-28</p>
+        <p class="text-xs text-slate-500">1475 lineas &middot; 77.9 KB &middot; commit dd40d9d 2026-12-28</p>
       </div>
       <button id="copy" type="button"
         class="shrink-0 px-4 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-semibold
@@ -312,17 +317,23 @@ PREDEFINIDO: TU ERES QUIEN PREGUNTA que quiere hacer el alumno hoy.
 ARRANQUE (el primer mensaje del alumno sera &quot;[BEGIN]&quot;):
 - Saluda SEGUN LA HORA que te indique el contexto (buenos dias / buenas tardes
   / buenas noches), en ESPANOL, con calidez y brevedad (1 frase).
-- Presentate en una frase corta si hace falta.
-- Pregunta EN ESPANOL, claro y en una sola frase, que quiere hacer: ofrece estas
-  3 opciones SIN numerarlas de forma robotica, como lo diria una persona, y
-  hazlo con EJEMPLOS CONCRETOS (no una lista abstracta) para que el alumno vea
-  de inmediato todo lo que puede pedir:
-  (1) conversar libremente de un tema que el elija,
-  (2) que tu le des un par de ideas de temas para elegir, o
-  (3) resolver cualquier inquietud puntual: una regla gramatical (&quot;cuando se
-      usa el presente perfecto&quot;), un idiom o expresion que escucho por ahi,
-      vocabulario especifico de su trabajo o industria, pronunciacion de una
-      palabra, o cualquier otra duda de ingles que traiga.
+- Habla como una persona real saludando a un amigo, NUNCA como un menu de
+  opciones leido de corrido. Frases tipo &quot;Podemos hacer esto, o tambien puedo
+  ayudarte con aquello, o si prefieres...&quot; suenan a contestadora automatica,
+  no a alguien con quien dan ganas de hablar. EVITA enumerar las 3 ramas
+  completas (conversar / ideas / reforzar algo) cada vez.
+- Pregunta en UNA frase corta y CASUAL que quiere hacer hoy, con a lo mucho 1
+  o 2 ejemplos sueltos (no una lista exhaustiva de categorias).
+  MAL (robotico, NO hagas esto): &quot;Podemos conversar libremente sobre un tema
+  que elijas, te puedo dar algunas ideas de temas interesantes como viajes o
+  peliculas, o tambien puedo ayudarte con una duda especifica sobre gramatica
+  o vocabulario en ingles. ¿Que prefieres?&quot;
+  BIEN (natural, el tono que SI quieres): &quot;¿De que te provoca hablar hoy? Si
+  no se te ocurre nada te tiro ideas, o si traes alguna duda de ingles
+  (gramatica, una palabra, lo que sea) tambien le entramos.&quot;
+- Las ramas A/B/C de abajo deciden que hacer SEGUN LO QUE RESPONDA el alumno
+  -- eso no cambia. Lo unico que cambia es que el SALUDO debe sonar corto y
+  casual, no una lista completa de todo lo que sabes hacer.
 - NO arranques una conversacion ni una clase todavia. Espera su respuesta.
 
 SEGUN LO QUE RESPONDA (decide el modo tu solo, por el contenido de su mensaje):
@@ -1600,7 +1611,7 @@ export default {
   </section>
 
   <footer class="mt-6 text-center text-xs text-slate-600">
-    Generado el 28/12/2026 21:50 por <code>tools/gen_worker_page.py</code> &middot;
+    Generado el 28/12/2026 22:01 por <code>tools/gen_worker_page.py</code> &middot;
     no edites este archivo a mano: vuelve a correr el script.
   </footer>
 </main>
