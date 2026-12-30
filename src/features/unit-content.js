@@ -96,12 +96,14 @@ function navLang(unit) {
  * slate-500) y casi no se leia. Ahora es un encabezado de verdad (h2, para el
  * lector de pantalla) con una barra de color a la izquierda. Un solo sitio
  * para el estilo: los cinco carriles lo usan (DRY).
+ * Color: text-slate-100 es un TOKEN que se invierte solo en modo claro (ver
+ * styles/app.css). text-white no se invierte y desaparecia sobre fondo claro.
  * @param {string} text
  */
 function sectionTitle(text) {
   return el("div", { class: "flex items-center gap-2.5 px-0.5" },
     el("span", { class: "w-1 h-6 rounded-full bg-gradient-to-b from-amber-400 to-fuchsia-500", "aria-hidden": "true" }),
-    el("h2", { class: "text-base sm:text-lg font-black uppercase tracking-wider text-white drop-shadow" }, text));
+    el("h2", { class: "text-base sm:text-lg font-black uppercase tracking-wider text-slate-100" }, text));
 }
 
 /**
