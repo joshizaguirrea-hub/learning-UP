@@ -38,6 +38,7 @@ import { topicVerbDeckFor } from "../data/topic-verb-decks.js";
 import { unitVocabulary } from "../core/unit-language.js";
 import { termDisplay, speakSource } from "../ui/bilingual-term.js";
 import { sectionCard as card } from "../ui/section-card.js";
+import { buildLiveVocabPanel } from "../ui/live-vocab-panel.js";
 
 /** Una frase de ejemplo con audio + resaltado (verbo/foco, ver ui/richtext.js)
  * ya usado en grammar.examples de las unidades (ver data/units/work-career-b1.js).
