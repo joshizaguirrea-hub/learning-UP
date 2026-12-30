@@ -257,7 +257,10 @@ export function activityBanner({ href, onClick, grad, icon, watermark, title, su
   const cls =
     // Mas alta que antes (h-28 sm:h-32, no h-24 sm:h-28): le da sitio al
     // subtitulo para 2 lineas (line-clamp-2, ver arriba) en vez de cortarse.
-    "group relative w-full overflow-hidden rounded-2xl sm:rounded-3xl h-28 sm:h-32 " +
+    // "block": cuando la tarjeta es un <a> (href: bonos, examen), por defecto es
+    // inline y el w-full/h-28 se ignoran -> la tarjeta colapsa. Los <button> ya
+    // son bloque-ish, asi que esto no les cambia nada.
+    "group relative block w-full overflow-hidden rounded-2xl sm:rounded-3xl h-28 sm:h-32 " +
     (isLocked ? cardFrameLocked() + " cursor-not-allowed " : cardFrame()) +
     "focus:outline focus:outline-2 focus:outline-white/70";
 
