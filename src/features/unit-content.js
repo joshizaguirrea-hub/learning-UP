@@ -91,6 +91,20 @@ function navLang(unit) {
 }
 
 /**
+ * Titulo de cada carril de la pantalla de unidad (Tu unidad, Actividades extra,
+ * Bonos, Verbos de este tema, Resumen). Antes era texto gris chico (text-xs
+ * slate-500) y casi no se leia. Ahora es un encabezado de verdad (h2, para el
+ * lector de pantalla) con una barra de color a la izquierda. Un solo sitio
+ * para el estilo: los cinco carriles lo usan (DRY).
+ * @param {string} text
+ */
+function sectionTitle(text) {
+  return el("div", { class: "flex items-center gap-2.5 px-0.5" },
+    el("span", { class: "w-1 h-6 rounded-full bg-gradient-to-b from-amber-400 to-fuchsia-500", "aria-hidden": "true" }),
+    el("h2", { class: "text-base sm:text-lg font-black uppercase tracking-wider text-white drop-shadow" }, text));
+}
+
+/**
  * Bloque de contenido de la unidad: tarjeta del profe + mosaico de competencias.
  * @param {object} unit - unidad del curso
  * @param {Object} progressMap - id de leccion -> { status }
@@ -151,7 +165,7 @@ export function unitContent(unit, progressMap, user) {
     : null;
 
   const list = el("section", { class: "space-y-2" },
-    el("p", { class: "text-xs uppercase tracking-wide text-slate-500 px-0.5" }, "Tu unidad (" + unit.title + ")"),
+    sectionTitle("Tu unidad (" + unit.title + ")"),
     carousel(
       [...ORBIT.map((key) => el("div", { class: BIG_CARD_CLS },
         skillCard(key, unit, progressMap, user, onSkillDone))), examItem].filter(Boolean),
@@ -178,7 +192,7 @@ export function unitContent(unit, progressMap, user) {
       () => openCheckpoint(unit, { userId: user?.id })));
   }
   const extras = el("section", { class: "mt-5 space-y-2" },
-    el("p", { class: "text-xs uppercase tracking-wide text-slate-500 px-0.5" }, "Actividades extra"),
+    sectionTitle("Actividades extra"),
     carousel(
       extraPops.map((card) => el("div", { class: BIG_CARD_CLS }, card)),
       { ariaLabel: "Actividades extra de esta unidad" },
@@ -201,7 +215,7 @@ export function unitContent(unit, progressMap, user) {
     bonusCards = bonusDecksForLanguage(lang).map((d) => bonusCard(d.id, "amber")).filter(Boolean);
   }
   const bonusPops = bonusCards.length ? el("section", { class: "mt-6 space-y-2" },
-    el("p", { class: "text-xs uppercase tracking-wide text-slate-500 px-0.5" }, "Bonos"),
+    sectionTitle("Bonos"),
     carousel(bonusCards.map((c) => el("div", { class: BIG_CARD_CLS }, c)), { ariaLabel: "Bonos de esta unidad" })) : null;
 
   // Verbos CONJUGADOS atados al TEMA de esta unidad (data/topic-verb-decks.js).
@@ -213,7 +227,7 @@ export function unitContent(unit, progressMap, user) {
     : [];
   const verbCards = topicVerbDecks.map((d) => bonusCard(d.id, "emerald")).filter(Boolean);
   const topicVerbsPops = verbCards.length ? el("section", { class: "mt-6 space-y-2" },
-    el("p", { class: "text-xs uppercase tracking-wide text-slate-500 px-0.5" }, "Verbos de este tema"),
+    sectionTitle("Verbos de este tema"),
     carousel(
       verbCards.map((c) => el("div", { class: BIG_CARD_CLS }, c)),
       { ariaLabel: "Verbos de este tema" },
@@ -225,7 +239,7 @@ export function unitContent(unit, progressMap, user) {
   // Tu unidad y Actividades extra): antes tenian su propio ancho/alto mas
   // chico y el conjunto de carriles se veia disparejo.
   const summary = el("section", { class: "mt-6 space-y-2" },
-    el("p", { class: "text-xs uppercase tracking-wide text-slate-500 px-0.5" }, "Resumen de la unidad"),
+    sectionTitle("Resumen de la unidad"),
     carousel(
       [boletinButton(unit, progressMap, user), notebookButton(unit, user)]
         .map((btn) => el("div", { class: BIG_CARD_CLS }, btn)),
