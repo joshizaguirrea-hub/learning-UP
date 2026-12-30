@@ -17,6 +17,7 @@
 const UI_LABELS = {
   en: {
     exam: "Exam", examBadge: "TO PASS", examPassed: "PASSED",
+    examLockedDesc: "Finish the 6 skills to unlock", examReadyDesc: "Show what you learned",
     story: "Story", storyDesc: "Read and listen",
     call: "Video call", callDesc: "Live AI call",
     grammarInput: "Gram. input", grammarInputDesc: "Notice the form",
@@ -27,6 +28,7 @@ const UI_LABELS = {
   },
   es: {
     exam: "Examen", examBadge: "PARA PASAR", examPassed: "APROBADO",
+    examLockedDesc: "Termina las 6 competencias para desbloquearlo", examReadyDesc: "Demuestra lo que aprendiste",
     story: "Cuento", storyDesc: "Lee y escucha",
     call: "Videollamada", callDesc: "Llamada en vivo IA",
     grammarInput: "Input gram.", grammarInputDesc: "Procesa la forma",
@@ -37,6 +39,7 @@ const UI_LABELS = {
   },
   pt: {
     exam: "Exame", examBadge: "PARA PASSAR", examPassed: "APROVADO",
+    examLockedDesc: "Termine as 6 competencias para desbloquear", examReadyDesc: "Mostre o que aprendeu",
     story: "Conto", storyDesc: "Leia e escute",
     call: "Videochamada", callDesc: "Chamada ao vivo IA",
     grammarInput: "Input gram.", grammarInputDesc: "Note a forma",
@@ -47,6 +50,7 @@ const UI_LABELS = {
   },
   it: {
     exam: "Esame", examBadge: "PER PASSARE", examPassed: "SUPERATO",
+    examLockedDesc: "Completa le 6 competenze per sbloccarlo", examReadyDesc: "Dimostra cosa hai imparato",
     story: "Racconto", storyDesc: "Leggi e ascolta",
     call: "Videochiamata", callDesc: "Chiamata dal vivo IA",
     grammarInput: "Input gram.", grammarInputDesc: "Nota la forma",
@@ -57,6 +61,7 @@ const UI_LABELS = {
   },
   fr: {
     exam: "Examen", examBadge: "POUR PASSER", examPassed: "REUSSI",
+    examLockedDesc: "Termine les 6 competences pour le debloquer", examReadyDesc: "Montre ce que tu as appris",
     story: "Conte", storyDesc: "Lis et ecoute",
     call: "Appel video", callDesc: "Appel en direct IA",
     grammarInput: "Input gram.", grammarInputDesc: "Observe la forme",
@@ -67,6 +72,7 @@ const UI_LABELS = {
   },
   ja: {
     exam: "\u8a66\u9a13", examBadge: "\u5408\u683c\u3078", examPassed: "\u5408\u683c",
+    examLockedDesc: "6\u3064\u306e\u30b9\u30ad\u30eb\u3092\u7d42\u3048\u308b\u3068\u30ed\u30c3\u30af\u89e3\u9664", examReadyDesc: "\u5b66\u3093\u3060\u3053\u3068\u3092\u898b\u305b\u3088\u3046",
     story: "\u7269\u8a9e", storyDesc: "\u8aad\u3093\u3067\u8074\u304f",
     call: "\u30d3\u30c7\u30aa\u901a\u8a71", callDesc: "AI\u3068\u751f\u901a\u8a71",
     grammarInput: "\u6587\u6cd5\u5165\u529b", grammarInputDesc: "\u5f62\u306b\u6ce8\u76ee",

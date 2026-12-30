@@ -68,7 +68,7 @@ export async function renderUnit(container, params, user) {
           "aria-valuenow": String(pct), "aria-valuemin": "0", "aria-valuemax": "100" },
           el("div", { class: "bg-white h-2 rounded-full transition-all", style: `width:${pct}%` })))));
 
-  const content = el("section", { class: CARD }, unitContent(unit, progress, user, bonusDone));
+  const content = el("section", { class: CARD }, unitContent(unit, progress, user));
 
   const review = el("section", { class: CARD + " flex items-center justify-between flex-wrap gap-3" },
     el("div", {},

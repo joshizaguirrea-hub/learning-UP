@@ -2,9 +2,8 @@
  * ui/badge.js — Chip/pastilla de una sola fuente de verdad (DRY).
  *
  * Antes cada pantalla armaba su propio mapa de tonos para una pastilla con
- * borde (ver features/unit-content.js::bonusPill) -- mismo look, codigo
- * repetido. Un solo catalogo de tonos aqui, reusado por cualquier chip del
- * hub (bonos, etiquetas de progreso, filtros...).
+ * borde -- mismo look, codigo repetido. Un solo catalogo de tonos aqui,
+ * reusado por cualquier chip del hub (etiquetas de progreso, filtros...).
  */
 import { el } from "./dom.js";
 

@@ -9,26 +9,31 @@
  * carril donde tenga flecha de derecha-izquierda", cada grupo en SU propio
  * carril con su titulo, SOLO dentro de la pantalla de unidad -- Inicio y
  * "Tu curso" no llevan ningun carril, solo el mosaico de unidades):
- *   1. "Tu unidad (<nombre>)" -- las 6 competencias (grammar, vocabulary...).
+ *   1. "Tu unidad (<nombre>)" -- las 6 competencias (grammar, vocabulary...)
+ *      + el EXAMEN FINAL como septima tarjeta, BLOQUEADA (candado, inerte,
+ *      ver ui/hub-ui.js::activityBanner) hasta que las 6 anteriores esten
+ *      "done" -- pedido de Joshua: "agregar el examen como una tarjeta mas,
+ *      bloqueada hasta que se cumplan todas las competencias". Ya NO vive en
+ *      una fila de burbujas circulares aparte.
  *   2. "Actividades extra" -- cuento, videollamada, input gramatical, etc.
- *   3. "Bonos" y "Verbos de este tema" -- mazos opcionales, en pastillas.
+ *   3. "Bonos" y "Verbos de este tema" -- tarjetas banner (mismo lenguaje
+ *      visual que las competencias), no pastillas -- pedido de Joshua: "haz
+ *      tarjetas estilo Netflix con estos tambien".
  * Al tocar una tarjeta, el profe DA la clase de esa competencia con el
- * contenido real de la unidad (features/skill-class.js). Debajo, lo necesario
- * para pasar la unidad (burbujas circulares, sin carril: ver requiredPopsRow).
+ * contenido real de la unidad (features/skill-class.js).
  */
 import { SKILL_META, skillLabel } from "../data/skill-meta.js";
 import { uiLabel } from "../data/ui-labels.js";
 import { getImmersion } from "../ui/prefs.js";
 import { VOCAB_DECKS } from "../data/vocab-decks.js";
 import { bonusDecksForLanguage, bonusDeckById } from "../data/bonus-decks.js";
-import { requiredBonusDeckIds, BONUS_DONE_PREFIX } from "../core/unit-requirements.js";
+import { requiredBonusDeckIds } from "../core/unit-requirements.js";
 import { ICONS } from "../ui/icons.js";
 import { robotName, teacherPortraitSrc } from "../ui/robot.js";
 import { el } from "../ui/dom.js";
 import { accentGrad } from "../ui/theme.js";
 import { activityCard, activityBanner } from "../ui/hub-ui.js";
 import { carousel } from "../ui/carousel.js";
-import { chip } from "../ui/badge.js";
 import { openStory } from "./story.js";
 import { openSkillClass, lessonForSkill } from "./skill-class.js";
 import { coachBubble } from "./unit-coach.js";
@@ -66,13 +71,12 @@ const BONUS_LINKS = [
 const ORBIT = ["grammar", "vocabulary", "reading", "listening", "speaking", "writing"];
 
 // TAMANO UNICO para TODAS las tarjetas grandes de la pantalla de unidad (Tu
-// unidad, Actividades extra, Resumen de la unidad): pedido de Joshua, "las
-// tarjetas de igual tamano, para que los carriles se vean bonitos". Antes
-// cada carril tenia su propio ancho/alto (competencias grandes, actividades
-// chicas, resumen mediano) y el conjunto se veia disparejo al bajar la
-// pantalla. Los carriles de pastillas (Bonos/Verbos de este tema) NO usan
-// esto -- son etiquetas cortas, no tarjetas, y forzarlas a este tamano se
-// veria absurdo.
+// unidad, Actividades extra, Bonos, Verbos de este tema, Resumen de la
+// unidad): pedido de Joshua, "las tarjetas de igual tamano, para que los
+// carriles se vean bonitos" / "haz tarjetas estilo Netflix con estos
+// tambien". Antes cada carril tenia su propio ancho/alto (competencias
+// grandes, actividades chicas, Bonos/Verbos como pastillas de texto) y el
+// conjunto se veia disparejo al bajar la pantalla.
 const BIG_CARD_CLS = "shrink-0 w-80 sm:w-96 h-28 sm:h-32";
 
 /**
@@ -91,11 +95,8 @@ function navLang(unit) {
  * @param {object} unit - unidad del curso
  * @param {Object} progressMap - id de leccion -> { status }
  * @param {object} [user] - usuario actual
- * @param {Set<string>} [bonusDone] - ids "bonus:<deckId>" ya dominados (ver
- *   core/unit-requirements.js). Solo importa para unidades que exigen mazos
- *   Bonus como requisito; para las demas se ignora sin costo.
  */
-export function unitContent(unit, progressMap, user, bonusDone = new Set()) {
+export function unitContent(unit, progressMap, user) {
   const name = robotName();
 
   // Al terminar la ULTIMA competencia de la unidad, abrimos el boletin solo.
@@ -139,20 +140,28 @@ export function unitContent(unit, progressMap, user, bonusDone = new Set()) {
   // asi en ningun otro lado mas que aqui, ver grep), asi que w-full solo
   // necesita un contenedor con ancho propio para convertirse en tarjeta de
   // carril en vez de barra completa.
+  // Examen final: SEPTIMA tarjeta del mismo carril (ver encabezado del
+  // archivo). Bloqueada hasta que las 6 competencias esten "done" -- nunca se
+  // agrega un boton/enlace que no hace nada, por eso sale sin href/onClick
+  // mientras este bloqueada (activityBanner pinta el candado solo).
+  const examLesson = (unit.lessons || []).find((l) => l.kind === "test");
+  const examUnlocked = ORBIT.every((key) => isSkillDone(key, unit, progressMap));
+  const examItem = examLesson
+    ? el("div", { class: BIG_CARD_CLS }, examCard(unit, examLesson, examUnlocked, progressMap))
+    : null;
+
   const list = el("section", { class: "space-y-2" },
     el("p", { class: "text-xs uppercase tracking-wide text-slate-500 px-0.5" }, "Tu unidad (" + unit.title + ")"),
     carousel(
-      ORBIT.map((key) => el("div", { class: BIG_CARD_CLS },
-        skillCard(key, unit, progressMap, user, onSkillDone))),
+      [...ORBIT.map((key) => el("div", { class: BIG_CARD_CLS },
+        skillCard(key, unit, progressMap, user, onSkillDone))), examItem].filter(Boolean),
       { ariaLabel: "Competencias de esta unidad" },
     ));
 
   // Carril de POPs pequenos (ver ui/carousel.js, mismo patron que las 6
   // competencias): cuento, videollamada, input gramatical y -si el idioma
-  // tiene guia- pronunciacion/repaso. El examen y los REQUISITOS (verbos del
-  // tema/idioms/expresiones) ya NO viven aqui: son burbujas circulares, ver
-  // requiredPopsRow() -- misma familia visual que las 6 competencias, no un
-  // tramite rectangular aparte.
+  // tiene guia- pronunciacion/repaso. El examen vive ahora en el carril de
+  // arriba como septima tarjeta (ver examItem), no aqui.
   const requiredDeckIds = requiredBonusDeckIds(unit);
   const extraPops = [
     miniPop(uiLabel("story", navLang(unit)), uiLabel("storyDesc", navLang(unit)), ICONS.book, "from-indigo-500 to-fuchsia-600", () => openStory(unit)),
@@ -175,44 +184,40 @@ export function unitContent(unit, progressMap, user, bonusDone = new Set()) {
       { ariaLabel: "Actividades extra de esta unidad" },
     ));
 
-  // Bonos como carril de pastillas (ver ui/carousel.js). En INGLES: la lista
-  // curada (gramatica + vocabulario del nivel). En otros idiomas: sus mazos
-  // propios (ej. portugues -> falsos amigos + verbos irregulares).
+  // Bonos como carril de tarjetas banner (ver ui/carousel.js). En INGLES: la
+  // lista curada (gramatica + vocabulario del nivel). En otros idiomas: sus
+  // mazos propios (ej. portugues -> falsos amigos + verbos irregulares).
   // Los mazos que esta unidad ya exige como REQUISITO (requiredDeckIds) se
   // quitan de aqui -- no se listan dos veces como "opcional" Y "obligatorio".
   const lang = unit.language || "en";
-  let pills;
+  let bonusCards;
   if (lang === "en") {
     const vocabDecks = VOCAB_DECKS.filter((d) => d.level === unit.level);
-    pills = [
-      ...BONUS_LINKS.filter((b) => !requiredDeckIds.includes(b.id)).map((b) => bonusPill(b.id, b.label, "amber")),
-      ...vocabDecks.map((d) => bonusPill(d.id, d.title, "sky")),
-    ];
+    bonusCards = [
+      ...BONUS_LINKS.filter((b) => !requiredDeckIds.includes(b.id)).map((b) => bonusCard(b.id, "amber")),
+      ...vocabDecks.map((d) => bonusCard(d.id, "sky")),
+    ].filter(Boolean);
   } else {
-    pills = bonusDecksForLanguage(lang).map((d) => bonusPill(d.id, d.title, "amber"));
+    bonusCards = bonusDecksForLanguage(lang).map((d) => bonusCard(d.id, "amber")).filter(Boolean);
   }
-  const bonusPops = pills.length ? el("section", { class: "mt-6 space-y-2" },
+  const bonusPops = bonusCards.length ? el("section", { class: "mt-6 space-y-2" },
     el("p", { class: "text-xs uppercase tracking-wide text-slate-500 px-0.5" }, "Bonos"),
-    carousel(pills.map((p) => el("div", { class: "shrink-0" }, p)), { ariaLabel: "Bonos de esta unidad" })) : null;
+    carousel(bonusCards.map((c) => el("div", { class: BIG_CARD_CLS }, c)), { ariaLabel: "Bonos de esta unidad" })) : null;
 
   // Verbos CONJUGADOS atados al TEMA de esta unidad (data/topic-verb-decks.js).
-  // Si la unidad ya los exige como REQUISITO (ver requiredPopsRow, arriba en
-  // el return), NO se repiten aqui como "opcionales": solo aparecen sueltos en
-  // unidades que todavia no tienen ese requisito (ver core/unit-requirements.js).
+  // Si la unidad ya los exige como REQUISITO (requiredDeckIds, ver
+  // core/unit-requirements.js), NO se repiten aqui como "opcionales": solo
+  // aparecen sueltos en unidades que todavia no tienen ese requisito.
   const topicVerbDecks = (lang === "en" && !requiredDeckIds.length)
     ? bonusDecksForLanguage(lang).filter((d) => d.topic === unit.id)
     : [];
-  const topicVerbsPops = topicVerbDecks.length ? el("section", { class: "mt-6 space-y-2" },
+  const verbCards = topicVerbDecks.map((d) => bonusCard(d.id, "emerald")).filter(Boolean);
+  const topicVerbsPops = verbCards.length ? el("section", { class: "mt-6 space-y-2" },
     el("p", { class: "text-xs uppercase tracking-wide text-slate-500 px-0.5" }, "Verbos de este tema"),
     carousel(
-      topicVerbDecks.map((d) => el("div", { class: "shrink-0" }, bonusPill(d.id, d.title, "emerald"))),
+      verbCards.map((c) => el("div", { class: BIG_CARD_CLS }, c)),
       { ariaLabel: "Verbos de este tema" },
     )) : null;
-
-  // Burbujas circulares "Para pasar esta unidad": el examen + (si la unidad
-  // los exige) los mazos requeridos. Flotan con su propio ritmo (.robot-float
-  // + delay escalonado) para sentirse vivas, no una lista de tramites.
-  const requiredRow = requiredPopsRow(unit, progressMap, bonusDone, requiredDeckIds);
 
   // Boletin + Cuaderno, tambien en carril (mismo formato que los demas,
   // pedido de Joshua) y AL FINAL de la pantalla: son el cierre/repaso de la
@@ -231,7 +236,6 @@ export function unitContent(unit, progressMap, user, bonusDone = new Set()) {
     hero,
     coach.caja,
     list,
-    requiredRow,
     extras,
     topicVerbsPops,
     bonusPops,
@@ -334,6 +338,47 @@ function boletinButton(unit, progressMap, user) {
 }
 
 /**
+ * Id de progreso de una competencia: speaking usa un id sintetico, el resto
+ * el id de su leccion. Unica fuente de verdad -- la reusa tambien examCard()
+ * para saber si ya se puede desbloquear el examen (ver mas abajo).
+ */
+function skillProgressId(key, unit) {
+  return key === "speaking" ? "speaking-" + unit.id : lessonForSkill(unit, key)?.id;
+}
+
+/** True si esa competencia ya esta "done" en el progreso guardado. */
+function isSkillDone(key, unit, progressMap) {
+  const id = skillProgressId(key, unit);
+  return id ? progressMap[id]?.status === "done" : false;
+}
+
+/**
+ * Tarjeta BANNER del EXAMEN FINAL (ver ui/hub-ui.js::activityBanner), como
+ * SEPTIMA tarjeta del carril "Tu unidad" -- pedido de Joshua: "agregar este
+ * examen final como una tarjeta mas, solo que bloqueada hasta que se cumplan
+ * todas las competencias de la unidad". Antes vivia aparte, en una fila de
+ * burbujas circulares; ahora es una tarjeta mas, bloqueada (candado, inerte,
+ * sin href/onClick) hasta que `unlocked` sea true.
+ */
+function examCard(unit, examLesson, unlocked, progressMap) {
+  const lang = navLang(unit);
+  const done = progressMap[examLesson.id]?.status === "done";
+  return activityBanner({
+    href: unlocked ? `#/leccion/${examLesson.id}` : undefined,
+    locked: !unlocked,
+    grad: "from-amber-500 to-orange-600",
+    icon: ICONS.star,
+    title: uiLabel("exam", lang),
+    subtitle: unlocked ? uiLabel("examReadyDesc", lang) : uiLabel("examLockedDesc", lang),
+    cta: done ? "Repasar" : "Empezar",
+    done,
+    ariaLabel: !unlocked
+      ? uiLabel("exam", lang) + ": " + uiLabel("examLockedDesc", lang)
+      : done ? "Examen de unidad aprobado, repasar" : "Examen de unidad, demuestra lo aprendido",
+  });
+}
+
+/**
  * Tarjeta BANNER de una competencia (ver ui/hub-ui.js::activityBanner), ahora
  * dentro de un carril horizontal con flechas (ver ui/carousel.js). Al tocarla,
  * el profe da la clase de esa skill con el contenido real de la unidad.
@@ -345,9 +390,7 @@ function skillCard(key, unit, progressMap, user, onSkillDone) {
   // navegacion: o toda la pantalla esta en inmersion, o ninguna parte lo esta.
   const name = skillLabel(key, navLang(unit));
   const lesson = lessonForSkill(unit, key);
-  // Check: speaking usa id sintetico; el resto, el id de su leccion.
-  const doneId = key === "speaking" ? "speaking-" + unit.id : lesson?.id;
-  const done = doneId ? progressMap[doneId]?.status === "done" : false;
+  const done = isSkillDone(key, unit, progressMap);
 
   const onclick = () => openSkillActivity(unit, key, {
     userId: user?.id, lessonId: lesson?.id,
@@ -370,84 +413,6 @@ function skillCard(key, unit, progressMap, user, onSkillDone) {
   // de duplicar la logica de apertura de cada lab.
   card.dataset.skill = key;
   return card;
-}
-
-// Etiqueta CORTA y icono de cada mazo requerido, para que quepan dentro de una
-// burbuja circular (como las 6 competencias: una palabra, no un titulo largo).
-// El titulo completo sigue disponible en el aria-label, nada se pierde.
-const REQUIRED_LABELS = { idioms: "Idioms", "past-time": "Expresiones" };
-const REQUIRED_ICONS = { idioms: ICONS.chat, "past-time": ICONS.calendar };
-
-/**
- * Burbuja circular "flotante" de un requisito de la unidad (examen, verbos del
- * tema, idioms, expresiones). Se queda en formato circulo + check (en vez de
- * la tarjeta rectangular grande que ahora usan las 6 competencias, ver
- * skillCard/activityCard): son accesos secundarios de "ultima milla", y el
- * circulo flotante los distingue de un vistazo de las tarjetas principales.
- *
- * La clase .robot-float (ya existe en app.css para la mascota) + un delay
- * distinto por burbuja logra que floten cada una a su propio ritmo -- vivas,
- * no sincronizadas como una maquina.
- */
-function floatingPop({ href, label, ariaLabel, icon, done, delayMs = 0 }) {
-  const grad = done ? "from-emerald-500 to-teal-600" : "from-amber-500 to-orange-600";
-  const check = el("span", {
-    class: "absolute top-1 right-1 w-5 h-5 text-white bg-emerald-600/90 rounded-full p-0.5" + (done ? "" : " hidden"),
-    html: ICONS.check,
-  });
-  return el("a", {
-    href,
-    class: "relative flex flex-col items-center justify-center gap-0.5 rounded-full " +
-      "w-[84px] h-[84px] sm:w-[104px] sm:h-[104px] px-1 text-center robot-float " +
-      `bg-gradient-to-br ${grad} shadow-lg text-white ` +
-      "hover:brightness-110 hover:scale-105 transition-transform " +
-      "focus:outline focus:outline-2 focus:outline-white/80",
-    style: `animation-delay: ${delayMs}ms`,
-    "aria-label": ariaLabel,
-  },
-    check,
-    el("span", { class: "w-6 h-6 sm:w-8 sm:h-8 rounded-lg bg-white/15 grid place-items-center", html: icon }),
-    el("span", { class: "font-bold text-[10px] sm:text-xs leading-tight max-w-full break-words hyphens-auto" }, label));
-}
-
-/**
- * Fila "Para pasar esta unidad": el examen SIEMPRE, mas (si la unidad lo
- * exige, ver core/unit-requirements.js) los mazos requeridos. Burbujas
- * centradas, flotando con delay escalonado -- ver floatingPop().
- */
-function requiredPopsRow(unit, progressMap, bonusDone, requiredDeckIds) {
-  const items = [];
-  const test = (unit.lessons || []).find((l) => l.kind === "test");
-  if (test) {
-    const done = progressMap[test.id]?.status === "done";
-    items.push(floatingPop({
-      href: `#/leccion/${test.id}`,
-      label: uiLabel("exam", navLang(unit)),
-      ariaLabel: done ? "Examen de unidad aprobado, repasar" : "Examen de unidad, necesario para pasar",
-      icon: ICONS.star,
-      done,
-      delayMs: 0,
-    }));
-  }
-  requiredDeckIds.forEach((id, i) => {
-    const deck = bonusDeckById(id);
-    if (!deck) return;
-    const done = bonusDone.has(BONUS_DONE_PREFIX + id);
-    items.push(floatingPop({
-      href: `#/bonus/${id}`,
-      label: REQUIRED_LABELS[id] || (deck.topic ? "Verbos" : deck.title),
-      ariaLabel: done ? deck.title + ", dominado" : deck.title + ", necesario para pasar",
-      icon: REQUIRED_ICONS[id] || (deck.topic ? ICONS.clock : ICONS.star),
-      done,
-      delayMs: (i + 1) * 350,
-    }));
-  });
-  if (!items.length) return null;
-  return el("section", { class: "mt-6" },
-    el("div", { class: "flex items-center justify-center gap-1.5 mb-3" },
-      el("span", { class: "w-4 h-4 text-amber-400", html: ICONS.star }),
-      el("p", { class: "text-sm font-bold text-slate-200" }, "Para pasar esta unidad")),
-    el("div", { class: "flex flex-wrap justify-center gap-4 sm:gap-6" }, ...items));
 }
 
 /** POP de INPUT ESTRUCTURADO (Structured Input, VanPatten): procesar la forma
@@ -476,7 +441,34 @@ function miniPop(label, sub, icon, gradient, onclick) {
     el("span", { class: "text-[10px] text-white/80 leading-tight" }, sub));
 }
 
-/** Pastilla de bono (verbos genericos = ambar, vocabulario = azul, verbos del tema = esmeralda). */
-function bonusPill(id, label, tone) {
-  return chip({ label, tone, href: `#/bonus/${id}` });
+// Icono + gradiente por defecto de cada "familia" de bono (si el mazo no trae
+// su propio `gradient`, ver data/bonus-decks.js). amber = verbos genericos,
+// sky = vocabulario, emerald = verbos del tema.
+const BONUS_TONE_ICON = { amber: ICONS.star, sky: ICONS.book, emerald: ICONS.clock };
+const BONUS_TONE_GRAD = {
+  amber: "from-amber-500 to-orange-600",
+  sky: "from-sky-500 to-cyan-600",
+  emerald: "from-emerald-500 to-teal-600",
+};
+
+/**
+ * Tarjeta BANNER de un mazo Bonus (ver ui/hub-ui.js::activityBanner) -- antes
+ * era una pastilla de texto (ui/badge.js::chip), pedido de Joshua: "haz
+ * tarjetas estilo Netflix con estos tambien". Usa el gradiente propio del
+ * mazo si lo trae (cada mazo en data/*-decks.js ya tiene el suyo); si no, cae
+ * al color de su familia (tone). Si el id no existe, no hay tarjeta rota: se
+ * devuelve null y el llamador lo filtra (misma regla del resto del archivo).
+ */
+function bonusCard(id, tone = "amber") {
+  const deck = bonusDeckById(id);
+  if (!deck) return null;
+  return activityBanner({
+    href: `#/bonus/${id}`,
+    grad: deck.gradient || BONUS_TONE_GRAD[tone] || BONUS_TONE_GRAD.amber,
+    icon: BONUS_TONE_ICON[tone] || ICONS.star,
+    title: deck.title,
+    subtitle: deck.subtitle || "",
+    cta: "Ver mazo",
+    ariaLabel: deck.subtitle ? deck.title + ": " + deck.subtitle : deck.title,
+  });
 }
