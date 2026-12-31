@@ -461,19 +461,21 @@ function repeatMic() {
 
   // PANTALLA COMPLETA (casi): esto ya no es un "pop" flotante pequeno -- es la
   // pantalla principal mientras dura la clase, igual que el modo leccion. El
-  // contenido se centra en una columna legible (max-w-4xl) pero el fondo y el
-  // encabezado ocupan TODO el viewport, sin bordes redondeados ni backdrop de
-  // "ventana sobre la app". Header+progreso quedan fijos arriba; solo la
-  // palabra hace scroll (stage ya trae su propio overflow-y-auto).
+  // contenido se centra en una columna legible (max-w-5xl, igual que el resto
+  // de lienzos grandes de la app -- bymax-session.js fullscreen) pero el
+  // fondo y el encabezado ocupan TODO el viewport, sin bordes redondeados ni
+  // backdrop de "ventana sobre la app". Header+progreso quedan fijos arriba;
+  // solo la palabra hace scroll (stage ya trae su propio overflow-y-auto).
   // OJO ancho: cada pestaña se reparte en 2 columnas tipo "libro abierto" en
-  // pantallas anchas (ver grid-cols-1 md:grid-cols-2 arriba) -- max-w-4xl le
-  // da espacio real a esas 2 columnas sin dejar los lados vacios como pasaba
-  // con una sola columna angosta centrada.
+  // pantallas anchas (ver grid-cols-1 md:grid-cols-2 arriba) -- max-w-5xl +
+  // mas padding en pantallas grandes (lg:) le dan espacio real a esas 2
+  // columnas y margenes mas amplios, en vez de dejar los lados vacios como
+  // pasaba con max-w-4xl y padding fijo.
   const card = el("div", {
     class: "robot-pop w-full h-[100dvh] bg-slate-900 flex flex-col min-h-0",
     role: "dialog", "aria-label": "Clase de vocabulario con " + name, "aria-modal": "true",
   },
-    el("div", { class: "w-full max-w-4xl mx-auto flex-1 min-h-0 flex flex-col px-4 sm:px-8 py-4 sm:py-6" },
+    el("div", { class: "w-full max-w-5xl mx-auto flex-1 min-h-0 flex flex-col px-4 sm:px-8 lg:px-12 py-4 sm:py-6 lg:py-8" },
       el("div", { class: "flex items-center gap-3 shrink-0" },
         el("div", { class: "w-12 shrink-0" }, teacherFace("sm")),
         el("div", { class: "flex-1" },
