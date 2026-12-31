@@ -25,6 +25,7 @@ import { hubCard } from "../ui/hub-ui.js";
 import { skeletonHub } from "../ui/skeleton.js";
 import { teacherName } from "../ui/robot.js";
 import { coachCard } from "./daily-guide.js";
+import { bymaxCard, dailyGreeting } from "./bymax-panel.js";
 
 const PANEL = "bg-slate-900 border border-slate-800 rounded-2xl";
 
@@ -50,10 +51,19 @@ export async function renderStudent(container, user) {
   const xp = totalXp(lessonsDone, srs.learned);
   const pct = coursePct(units, completed);
 
+  // Companero Bymax: saludo UNA vez al dia (ver bymax-panel.js, "Ola 2 -
+  // Vinculo") + su tarjeta de evolucion (aura/etapa/racha como "aventura
+  // juntos") -- esto ya existia hecho pero nunca se conecto a ninguna
+  // pantalla. Pedido real de Joshua: que la mascota viva en el Home en vez
+  // de aparecer solo dentro de los chats/modales.
+  const greeting = dailyGreeting({ name, streak: profile.streak || 0 });
+
   mount(container, el("div", { class: "max-w-[90rem] mx-auto pt-4 sm:pt-10 space-y-10 sm:space-y-24" },
     // Encabezado accesible (invisible): mantiene foco/lector de pantalla sin ocupar espacio.
     el("h1", { class: "sr-only" }, `Inicio de ${firstName(name)}`),
+    greeting,
     profileCard(name, profile, xp, srs.learned, lessonsDone),
+    bymaxCard({ xp, streak: profile.streak || 0 }),
     coachCard(user, name, units, progressMap, profile.cefr_level),
     hubGrid(profile, pct, currentLangCode())));
   focusMainHeading(container);
