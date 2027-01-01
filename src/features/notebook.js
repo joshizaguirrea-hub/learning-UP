@@ -9,9 +9,16 @@
  * errores (openErrorPractice), con el contenido exclusivo de esa competencia.
  *
  * Pestanas especiales:
- *   - Vocabulario: ademas de sus errores, muestra el vocabulario que te falto y
- *     el vocabulario de referencia del capitulo.
+ *   - Vocabulario: ademas de sus errores, muestra el vocabulario que te falto
+ *     (sugerido por la profe al terminar una clase) y el vocabulario de
+ *     referencia del capitulo. NO incluye palabras guardadas desde lecturas
+ *     (ver abajo) -- pedido explicito de Joshua: son cosas distintas.
  *   - Gramatica: ademas de sus errores, muestra los pronombres del capitulo.
+ *   - Lectura: ademas de sus errores, muestra las palabras que el alumno
+ *     guardo tocandolas en un texto (features/reading-lab.js +
+ *     reading-vocab-popover.js, ver ADR-013 en docs/DECISIONS.md). Se
+ *     distinguen del vocabulario generico por `item.skill === "reading"`
+ *     (ver core/notebook.js: mergeNotebook/pushVoc).
  *
  * Presentacion pura: los datos vienen de ui/notebook-store.js, core/notebook.js
  * y core/unit-language.js.
@@ -108,7 +115,13 @@ export function openNotebook(unit, user) {
   const langLabel = languageName(lang);
   const nb = loadNotebook(user?.id, unit?.id) || { errors: [], vocab: [], sessions: 0 };
   const errors = nb.errors || [];
-  const vocabGaps = nb.vocab || [];
+  // Palabras guardadas tocandolas en una lectura (features/reading-lab.js) van
+  // APARTE del vocabulario generico que sugiere la profe al terminar una
+  // clase -- pedido explicito de Joshua: "si guardo 30 palabras leyendo, no
+  // quiero que vayan a Vocabulario, quiero que vayan al cuaderno [de Lectura]".
+  const allVocabItems = nb.vocab || [];
+  const readingVocab = allVocabItems.filter((v) => v.skill === "reading");
+  const vocabGaps = allVocabItems.filter((v) => v.skill !== "reading");
   const pronouns = unitPronouns(unit);
   const vocabRef = unitVocabulary(unit);
 
@@ -129,6 +142,7 @@ export function openNotebook(unit, user) {
   const tabBtns = {};
   function count(key) {
     if (key === "vocabulary") return bySkill.vocabulary.length + vocabGaps.length;
+    if (key === "reading") return bySkill.reading.length + readingVocab.length;
     return bySkill[key].length;
   }
   const tabbar = el("div", {
@@ -192,7 +206,9 @@ export function openNotebook(unit, user) {
       body.append(wrap);
       body.append(practiceButton("Practicar mis errores de " + tab.label, list, lang, unit, user));
       body.append(villainGalleryButton(unit, user));
-    } else {
+    } else if (!(key === "reading" && readingVocab.length)) {
+      // En Lectura, si no hay errores PERO si hay palabras guardadas, no tiene
+      // sentido decir "aun no hay nada" justo arriba de la lista que si existe.
       body.append(notebookEmpty(tab.label));
     }
 
@@ -236,13 +252,29 @@ export function openNotebook(unit, user) {
         body.append(vlist);
       }
     }
+
+    // Palabras guardadas tocandolas en el texto de una lectura (ver
+    // features/reading-lab.js + reading-vocab-popover.js): seccion propia,
+    // separada del vocabulario generico de la pestana Vocabulario.
+    if (key === "reading" && readingVocab.length) {
+      body.append(sectionTitle(ICONS.book, "Palabras que guardaste leyendo", readingVocab.length));
+      const grid = el("div", { class: "grid sm:grid-cols-2 gap-2" });
+      for (const v of readingVocab) {
+        grid.append(el("div", { class: "flex items-center gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-2.5 text-sm" },
+          speakable(v.word, lang),
+          el("div", { class: "min-w-0" },
+            el("p", { class: "font-semibold text-emerald-200 truncate" }, v.word),
+            v.note ? el("p", { class: "text-xs text-slate-400 truncate" }, v.note) : null)));
+      }
+      body.append(grid);
+    }
   }
 
   function selectTab(key) { paintTabs(key); renderTab(key); }
 
   // --- Pie: vaciar cuaderno --------------------------------------------------
   const footer = el("div", { class: "text-center" });
-  if (errors.length || vocabGaps.length) {
+  if (errors.length || vocabGaps.length || readingVocab.length) {
     footer.append(el("button", {
       type: "button",
       class: "mt-4 text-xs text-slate-400 underline hover:text-rose-300 focus:outline-none",

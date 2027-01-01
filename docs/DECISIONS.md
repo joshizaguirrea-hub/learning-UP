@@ -358,4 +358,38 @@ _Ultima actualizacion: 2026-12-31 · Autor: Horus_
     el futuro se quiere repeticion espaciada real para el cuaderno, seria una
     decision nueva (el cuaderno hoy es solo una lista, sin fechas `due`).
 
+## ADR-013 — El vocabulario de lectura NO se mezcla con "Vocabulario"
+
+- **Estado:** Aceptada (2026-12-31). Ajuste sobre ADR-012 (mismo dia).
+- **Contexto:** ADR-012 guardo la palabra en `nb.vocab` via `addToNotebook`,
+  que es el MISMO bucket que usa el vocabulario generico sugerido por la
+  profe al terminar una clase -- y ese bucket solo se mostraba en la pestana
+  "Vocabulario". Joshua probo, abrio "Lectura" (donde es natural buscar algo
+  que acabas de guardar leyendo) y no vio nada; al explicar el problema,
+  aclaro la intencion real: "el vocabulario [pestana] es el de la unidad...
+  si guardo 30 palabras [leyendo], no quiero que vayan a Vocabulario, quiero
+  que vayan al cuaderno [seccion de Lectura]". Son DOS cosas conceptualmente
+  distintas: vocabulario CURADO de la unidad/sugerido por la IA vs. palabras
+  que el alumno senala el mismo mientras lee.
+- **Decision:**
+  1. `core/notebook.js`: los items de `vocab[]` ahora cargan un campo
+     `skill` opcional (vacio por defecto, igual que siempre para el
+     vocabulario generico). `reading-vocab-popover.js` pasa `skill:
+     "reading"` al guardar. El dedup sigue siendo por PALABRA (no por
+     skill): si la misma palabra ya existia sin etiqueta y se vuelve a
+     guardar desde una lectura, la entrada mas reciente (con su skill)
+     gana.
+  2. `features/notebook.js`: `nb.vocab` se separa en dos listas antes de
+     pintar -- `readingVocab` (skill === "reading") y `vocabGaps` (todo lo
+     demas, comportamiento de SIEMPRE, sin cambios para vocabulario de
+     otras clases). La pestana "Vocabulario" solo muestra `vocabGaps`; la
+     pestana "Lectura" suma una seccion nueva ("Palabras que guardaste
+     leyendo") con `readingVocab`, junto a sus errores de esa competencia.
+- **Consecuencias:**
+  - (+) Cada pestana muestra lo que el alumno espera ver ahi: Lectura para
+    lo que paso leyendo, Vocabulario para lo curado/sugerido por la profe.
+  - (+) Cero riesgo de regresion: el vocabulario ya guardado por OTRAS vias
+    (clases de IA sin `skill`) sigue cayendo exactamente donde siempre --
+    solo se excluye lo etiquetado `reading`.
+
 _Ultima actualizacion: 2026-12-31 · Autor: Horus_

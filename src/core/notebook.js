@@ -122,14 +122,19 @@ export function mergeNotebook(prev, fresh) {
 
   const vocSeen = new Map();
   const vocab = [];
+  // `skill` en un item de vocab distingue "palabra que guarde yo mismo desde
+  // una competencia concreta" (ej. "reading", ver features/reading-lab.js) de
+  // "vocabulario generico sugerido por la profe al terminar una clase" (sin
+  // skill, de siempre) -- asi el cuaderno los puede mostrar en secciones
+  // distintas (ver features/notebook.js) sin mezclarlos.
   const pushVoc = (v, ts) => {
     if (!v || !v.word) return;
     const k = vocabKey(v);
     if (vocSeen.has(k)) return;
     vocSeen.set(k, true);
-    vocab.push({ word: v.word, note: v.note || "", ts: ts || now });
+    vocab.push({ word: v.word, note: v.note || "", skill: v.skill || "", ts: ts || now });
   };
-  for (const v of (fresh.vocabSuggested || [])) pushVoc({ word: v.word, note: v.note }, now);
+  for (const v of (fresh.vocabSuggested || [])) pushVoc({ word: v.word, note: v.note, skill: freshSkill }, now);
   for (const v of prevVocab) pushVoc(v, v.ts);
 
   return {
