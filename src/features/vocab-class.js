@@ -41,13 +41,12 @@ const L1_LANG = { en: "ingles", pt: "portugues", it: "italiano", fr: "frances", 
 // eso arriesgaria mostrar una forma irregular MAL (ej. "be" -> "beed"). La IA
 // ya sabe conjugar bien; aqui solo se le pide el formato.
 //
-// SOLO 2 ejemplos (antes eran 3): cada ejemplo con ESTRUCTURA+REGLA gasta
-// bastante presupuesto de salida, y la IA comparte ese MISMO presupuesto con
-// NOTA GRAMATICAL (+ CONJUGACION si es verbo). Bug real reportado: con 3
-// ejemplos la IA se quedaba sin tokens justo antes de escribir la nota
-// gramatical -- la pantalla mostraba "Sin nota esta vez." aunque la IA SI
-// tenia algo util que decir, solo que nunca llegaba a escribirlo.
-function deepenPrompt(term, translation, langName, isVerb) {
+// Pedido real de Joshua: quitar la caja de "Nota gramatical" de esta pantalla
+// (ya no aporta, y competia por presupuesto de tokens con los ejemplos -- ver
+// nota vieja mas abajo). Se le deja de pedir a la IA por completo: asi los 2
+// ejemplos (con ESTRUCTURA+REGLA) se llevan TODO el presupuesto de salida, en
+// vez de competir con una nota gramatical que nadie iba a leer.
+function deepenPrompt(term, translation, langName) {
   return (
     `Actua como profesor de ${langName} para un hispanohablante. La palabra o frase de vocabulario es ` +
     `"${term}" (significado: "${translation}"). Responde EXACTAMENTE en este formato, sin texto extra antes ` +
@@ -63,17 +62,7 @@ function deepenPrompt(term, translation, langName, isVerb) {
     `aparece en la frase (NO lo traduzcas), o "-" si no aplica>\n` +
     "   REGLA: <1 frase breve en espanol explicando una regla gramatical que ilustre esta frase (orden de " +
     "palabras, preposicion, tiempo verbal...); si de verdad no hay nada que explicar, escribe REGLA: ->\n" +
-    `2. <otra frase COMPLETA en ${langName}, OTRO contexto/situacion>\n   = <traduccion>\n   ESTRUCTURA: ...\n   REGLA: ...\n\n` +
-    "NOTA GRAMATICAL (sin asteriscos ni markdown aqui):\n" +
-    "<1-2 frases en espanol con algo UTIL y ESPECIFICO para usar bien esta palabra: su categoria " +
-    "gramatical, una preposicion que la acompana, si es contable/incontable, un error comun de " +
-    "hispanohablantes con ella, o su registro formal/informal. Nada generico.>\n" +
-    (isVerb
-      ? "\nCONJUGACION (esta palabra ES un verbo, sin asteriscos aqui):\n" +
-        "- Presente: <forma> -> <ejemplo corto>\n" +
-        "- Pasado: <forma> -> <ejemplo corto>\n" +
-        "- Participio: <forma> -> <ejemplo corto>\n"
-      : "")
+    `2. <otra frase COMPLETA en ${langName}, OTRO contexto/situacion>\n   = <traduccion>\n   ESTRUCTURA: ...\n   REGLA: ...\n`
   );
 }
 
@@ -118,31 +107,28 @@ function scenarioFor(unit, clean, isJa) {
  * JUNTAS cuando responde la UNICA llamada a la IA que hace falta -- viven en
  * columnas distintas del layout de 3 columnas, pero comparten el mismo pedido
  * (no se duplica el costo de IA por separarlas visualmente).
+ *
+ * Pedido real de Joshua: se quito la caja de "Nota gramatical" (y con ella la
+ * conjugacion) -- ya no se pide a la IA ni se pinta. Solo queda Ejemplos.
  */
 function buildDeepenBoxes(w, langLabel, level, lang) {
-  if (!bymaxAiEnabled) return { examplesBox: null, grammarBox: null };
+  if (!bymaxAiEnabled) return { examplesBox: null };
   const isVerb = /^to\s+/i.test(w.term);
 
   const examplesBox = el("div", { class: "rounded-2xl bg-indigo-500/10 border border-indigo-400/30 p-5" },
     el("p", { class: "text-sm font-bold uppercase tracking-wide text-indigo-300 mb-2" }, "Ejemplos en contexto"),
     el("p", { class: "text-base text-slate-400 italic" }, "Generando ejemplos..."));
 
-  const grammarBox = el("div", { class: "rounded-2xl bg-amber-500/10 border border-amber-400/30 p-5" },
-    el("p", { class: "text-sm font-bold uppercase tracking-wide text-amber-300 mb-2 flex items-center gap-1.5" },
-      el("span", { class: "w-4 h-4", html: ICONS.bulb }), "Nota gramatical"),
-    el("p", { class: "text-base text-slate-400 italic" }, "Generando..."));
-
   (async () => {
     const { answer, error } = await askBymax({
       mode: "chat", topic: "vocabulario", level: level || "B1", role: "course", targetLang: lang,
       examplesInTargetLang: true,
-      question: deepenPrompt(w.term, w.translation, langLabel, isVerb),
+      question: deepenPrompt(w.term, w.translation, langLabel),
     });
     if (error || !answer) {
       replaceKids(examplesBox,
         el("p", { class: "text-sm font-bold uppercase tracking-wide text-indigo-300 mb-2" }, "Ejemplos en contexto"),
         el("p", { class: "text-base text-slate-400" }, error || "No pude generar el contenido ahora."));
-      grammarBox.remove(); // una sola caja de error basta, no duplicarlo
       return;
     }
     const parsed = parseDeepenAnswer(answer);
@@ -164,18 +150,9 @@ function buildDeepenBoxes(w, langLabel, level, lang) {
       items.length
         ? el("div", { class: "space-y-2" }, ...items.map((it) => exampleCard(it, lang)))
         : el("p", { class: "text-base text-slate-400" }, "Sin ejemplos esta vez."));
-
-    const grammarKids = [el("p", { class: "text-sm font-bold uppercase tracking-wide text-amber-300 mb-2 flex items-center gap-1.5" },
-      el("span", { class: "w-4 h-4", html: ICONS.bulb }), "Nota gramatical")];
-    grammarKids.push(el("p", { class: "text-lg text-slate-100 leading-relaxed text-left" },
-      stripMd(parsed.grammar) || "Sin nota esta vez."));
-    if (parsed.conjugation) grammarKids.push(
-      el("p", { class: "text-sm font-bold uppercase tracking-wide text-violet-300 mt-4 mb-2" }, "Conjugaci\u00f3n"),
-      el("p", { class: "text-lg text-slate-100 whitespace-pre-wrap leading-relaxed text-left" }, stripMd(parsed.conjugation)));
-    replaceKids(grammarBox, ...grammarKids);
   })();
 
-  return { examplesBox, grammarBox };
+  return { examplesBox };
 }
 
 /**
@@ -224,9 +201,16 @@ function buildUseItBlock(w, unit, langLabel, level) {
   }, el("span", { class: "w-5 h-5", html: ICONS.check }), "Revisar mi frase");
 
   return el("div", { class: "rounded-2xl bg-fuchsia-500/10 border border-fuchsia-400/30 p-5" },
-    el("p", { class: "text-lg font-bold text-fuchsia-200 flex items-center gap-2" },
-      el("span", { class: "w-5 h-5", html: ICONS.chat }), "\u00bfC\u00f3mo la usar\u00edas t\u00fa?"),
+    el("div", { class: "flex items-center gap-2 flex-wrap" },
+      el("p", { class: "text-lg font-bold text-fuchsia-200 flex items-center gap-2" },
+        el("span", { class: "w-5 h-5", html: ICONS.chat }), "\u00bfC\u00f3mo la usar\u00edas t\u00fa?"),
+      el("span", {
+        class: "text-[11px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full " +
+          "bg-fuchsia-400/15 text-fuchsia-200 border border-fuchsia-400/30",
+      }, "Opcional")),
     el("p", { class: "mt-1 text-base text-slate-300" }, scenarioFor(unit, w.clean, isJa)),
+    el("p", { class: "mt-1 text-xs text-slate-400" },
+      "No hace falta para pasar a la siguiente palabra -- hazlo solo si quieres practicar mas."),
     el("div", { class: "mt-3" }, input),
     checkBtn, status, out);
 }
@@ -366,7 +350,7 @@ function repeatMic() {
             repeated = true;
           });
 
-    const { examplesBox, grammarBox } = buildDeepenBoxes(w, langLabel, unit.level, tts);
+    const { examplesBox } = buildDeepenBoxes(w, langLabel, unit.level, tts);
     const useItBlock = buildUseItBlock(w, unit, langLabel, unit.level);
 
     // BOOK_COLS: pagina izquierda / pagina derecha (ver misma idea en
@@ -424,7 +408,12 @@ function repeatMic() {
               heardBox, fb)),
         },
         { label: "Ejemplos IA", content: examplesBox },
-        { label: "Gram\u00e1tica", content: bookCols(grammarBox, useItBlock) },
+        // Ya NO se llama "Gramatica": se quito la nota gramatical (pedido de
+        // Joshua) y esta pestana queda solo con la produccion libre, que
+        // ademas es OPCIONAL -- nunca bloquea "Siguiente palabra" (ver
+        // buildContentTabs: onDone se llama siempre, sin exigir nada aqui).
+        // Sin bookCols: un solo contenido ya ocupa TODO el ancho del panel.
+        { label: "Tu turno", content: useItBlock },
       ], {
         // Sin onBack: acá nunca hubo boton de "palabra anterior" (la clase es
         // siempre hacia adelante), así que "Atrás" se queda deshabilitado en
