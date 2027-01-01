@@ -242,3 +242,65 @@ _Ultima actualizacion: 2026-12-31 · Autor: Horus_
     (CV Coach + entrevistas) que la app ya tiene.
 
 _Ultima actualizacion: 2026-12-31 · Autor: Horus_
+
+## ADR-011 — Lectura interactiva: tocar cualquier palabra + guardarla al SRS
+
+- **Estado:** Aceptada (2026-12-31)
+- **Contexto:** Siguiente diferenciador de la lista (ver ADR-010 y docs/
+  ANALISIS-MERCADO.md, inspirado en LingQ/Beelinguapp): antes, en el Reading
+  Lab, solo las 12 palabras del glosario de la unidad eran tocables (y solo
+  para oirlas). El resto del texto era texto plano -- si el alumno no
+  conocia una palabra que no estaba en el glosario, tenia que salir a
+  buscarla en el diccionario flotante (features/dictionary.js, que requiere
+  SELECCIONAR texto primero, mas friccion en celular). Joshua pidio la
+  version completa: tocar, traducir al instante Y poder guardar la palabra
+  al repaso diario (SRS), no solo verla.
+- **Decision:**
+  1. `sql/009_reading_vocab.sql` (nueva, Joshua debe correrla a mano en el
+     SQL Editor de Supabase): tabla `reading_vocab` con el TEXTO de la
+     palabra (termino, traduccion, ejemplo, idioma) -- `srs_cards` (ver ADR
+     original de SRS) solo guarda fechas de repaso, nunca el texto; el
+     repaso siempre asumia que el texto vivia en el catalogo estatico de
+     `data/units/*.js`. Una palabra tocada en una lectura no vive ahi.
+  2. `core/reading-vocab.js` (puro): genera un id estable `rv:<lang>:<slug>`
+     para que nunca choque con los ids de catalogo (`wc-1`, etc.).
+  3. `services/reading-vocab.js`: guarda el texto en `reading_vocab` Y crea
+     la fila de repaso en `srs_cards` (reusa `ensureCards`, DRY). TOLERANTE
+     a que la tabla aun no exista (codigo Postgres 42P01): si Joshua todavia
+     no corrio la migracion, las funciones devuelven "sin datos" en vez de
+     romper features que YA funcionaban (ej. "Reiniciar progreso" en
+     settings.js, que ahora tambien llama `resetReadingVocab`).
+  4. `features/reading-vocab-popover.js` (nuevo): ventanita que se ancla
+     abajo de la pantalla (sin matematicas de posicion fragiles), traduce
+     con el mismo motor gratuito ya usado por el diccionario flotante
+     (services/dictionary.js, API MyMemory sin llave) y ofrece "Guardar a mi
+     repaso". Deliberadamente SEPARADA del diccionario flotante
+     (features/dictionary.js): ese widget es una utilidad general
+     arrastrable que requiere seleccionar texto primero; esta es un toque
+     directo sobre UNA palabra, pensada solo para la lectura.
+  5. `features/reading-lab.js`: cada parrafo (excepto japones, que ya tiene
+     su propio render romaji/kana por ADR-008) se tokeniza en palabras
+     tocables vs. separadores/puntuacion -- solo las palabras se vuelven
+     `<span>` interactivos, para no alterar el espaciado visible del texto.
+  6. `features/review.js`: antes de empezar una tanda, ademas de las
+     tarjetas vencidas trae el vocabulario personal del usuario UNA vez
+     (`getReadingVocab`) y arma `vocabFor(id)`: catalogo primero, vocabulario
+     personal despues, nunca al reves (las unidades autoradas son la fuente
+     mas confiable). `vocabById()` NO se toco -- sigue 100% sincrona y
+     estatica, sin nuevas dependencias de red en su firma.
+- **Consecuencias:**
+  - (+) El repaso diario ya no se limita al vocabulario curado de las
+    unidades: crece con lo que el alumno de verdad encuentra leyendo.
+  - (+) Cero riesgo para el codigo existente: `vocabById`/`allVocab` quedan
+    intactos; el nuevo camino es aditivo y con fallback si la tabla no
+    existe todavia.
+  - (-) Requiere una accion manual de Joshua (correr la migracion SQL) antes
+    de que "Guardar a mi repaso" funcione de verdad -- hasta entonces, el
+    boton mostrara un error claro en vez de fallar en silencio.
+  - (-) Los distractores del modo multiple-choice en el repaso (features/
+    review.js) siguen saliendo SOLO del catalogo estatico (`allVocab()`):
+    las palabras personales no compiten como opciones incorrectas de otras
+    tarjetas. No afecta la funcionalidad, solo varia un poco menos la
+    variedad de opciones para esas tarjetas en particular.
+
+_Ultima actualizacion: 2026-12-31 · Autor: Horus_

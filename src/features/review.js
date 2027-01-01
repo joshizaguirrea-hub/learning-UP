@@ -9,6 +9,7 @@
  * nunca sea "un monton de tarjetas": haces tu tanda, la completas, y listo.
  */
 import { getDueCards, saveCard } from "../services/srs.js";
+import { getReadingVocab } from "../services/reading-vocab.js";
 import { recordActivity } from "../services/profiles.js";
 import { vocabById, allVocab } from "../data/units/index.js";
 import { review } from "../core/srs.js";
@@ -46,6 +47,16 @@ export async function renderReview(container, user) {
   // Acotamos la tanda: haces un bloque manejable y lo COMPLETAS.
   const cards = due.slice(0, REVIEW_SESSION);
   const pool = allVocab();
+  // Palabras PERSONALES guardadas desde lecturas (ver features/reading-lab.js
+  // + services/reading-vocab.js): no viven en el catalogo estatico, asi que
+  // vocabById() nunca las encuentra -- se resuelven aqui aparte (ver
+  // vocabFor() abajo). Un solo fetch para toda la tanda, no uno por tarjeta.
+  const personalVocab = await getReadingVocab(user.id);
+  const personalById = {};
+  personalVocab.forEach((v) => { personalById[v.id] = v; });
+  function vocabFor(vocabId) {
+    return vocabById(vocabId) || personalById[vocabId] || { term: vocabId, translation: "", example: "" };
+  }
   let index = 0;
   let correct = 0;
   let recorded = false;
@@ -54,7 +65,7 @@ export async function renderReview(container, user) {
   function showCard() {
     if (index >= cards.length) { showDone(); return; }
     const card = cards[index];
-    const vocab = vocabById(card.vocab_id) || { term: card.vocab_id, translation: "", example: "" };
+    const vocab = vocabFor(card.vocab_id);
 
     // Direccion aleatoria: unas veces es->en, otras en->es (menos mecanico).
     const es2en = Math.random() < 0.5 && vocab.translation;

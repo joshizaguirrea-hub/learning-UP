@@ -27,6 +27,7 @@ import { completeLesson } from "../services/course.js";
 import { addToNotebook } from "../ui/notebook-store.js";
 import { lessonForSkill } from "./skill-class.js";
 import { openReadingAloud } from "./reading-aloud.js";
+import { openWordPopover } from "./reading-vocab-popover.js";
 import { splitTexts, buildQuestions, scorePct } from "../core/reading-lab.js";
 import { zipJaReading } from "../core/ja-script.js";
 import { practiceEnd } from "../ui/practice-end.js";
@@ -104,6 +105,40 @@ export function openReadingLab(unit, opts = {}) {
     }
   }
 
+  /**
+   * Parrafo donde CADA PALABRA es tocable: toca una palabra -> ventanita con
+   * traduccion instantanea + "Guardar a mi repaso" (ver features/
+   * reading-vocab-popover.js). Pedido de Joshua (diferenciador "lectura
+   * interactiva"): antes solo las 12 palabras del glosario eran tocables;
+   * ahora CUALQUIER palabra del texto lo es. Japones queda fuera a proposito
+   * (jaPassageBlock ya tiene su propio renderizado romaji/kana, ver ADR-008 --
+   * tocar silabas sueltas no tiene el mismo sentido que tocar palabras).
+   * Separa en tokens de "letra" vs "todo lo demas" (espacios, puntuacion):
+   * solo los primeros se vuelven <span> tocables, el resto queda como texto
+   * plano para no alterar el espaciado ni la puntuacion visible.
+   */
+  function tappableParagraph(text, lang, userIdForSave) {
+    const tokens = text.split(/([A-Za-z\u00C0-\u024f']+)/);
+    return el("p", { class: "text-slate-100 leading-relaxed mt-1" },
+      ...tokens.map((tok) => {
+        if (!/[A-Za-z\u00C0-\u024f]/.test(tok)) return tok;
+        return el("span", {
+          class: "cursor-pointer rounded hover:bg-indigo-500/25 hover:text-indigo-200 " +
+            "focus:outline focus:outline-2 focus:outline-indigo-400 transition-colors",
+          tabindex: "0",
+          role: "button",
+          "aria-label": "Traducir \"" + tok + "\"",
+          onclick: () => openWordPopover({ word: tok, lang, example: text, userId: userIdForSave }),
+          onkeydown: (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              openWordPopover({ word: tok, lang, example: text, userId: userIdForSave });
+            }
+          },
+        }, tok);
+      }));
+  }
+
   function renderRead() {
     saveProgress(rkey, { phase: "read", qIdx: 0, correct: 0 });
     progress.firstChild.style.width = "0%";
@@ -126,7 +161,7 @@ export function openReadingLab(unit, opts = {}) {
         p.title ? el("p", { class: "font-bold text-indigo-300 mb-1" }, p.title) : null,
         isJa
           ? jaPassageBlock(p.body, lesson?.content?.readingEs)
-          : el("div", {}, ...p.body.split(/\n+/).map((para) => el("p", { class: "text-slate-100 leading-relaxed mt-1" }, para))))),
+          : el("div", {}, ...p.body.split(/\n+/).map((para) => tappableParagraph(para, unit.language || "en", userId))))),
       glossary.length ? el("div", { class: "mt-4" },
         el("p", { class: "text-xs text-slate-500 mb-1" }, "Glosario (toca para o\u00edr):"),
         el("div", { class: "flex flex-wrap gap-2" }, ...glossary.map((v) => glossaryChip(v)))) : null,
