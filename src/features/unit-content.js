@@ -180,7 +180,7 @@ export function unitContent(unit, progressMap, user) {
   // arriba como septima tarjeta (ver examItem), no aqui.
   const requiredDeckIds = requiredBonusDeckIds(unit);
   const extraPops = [
-    miniPop(uiLabel("story", navLang(unit)), uiLabel("storyDesc", navLang(unit)), ICONS.book, "from-indigo-500 to-fuchsia-600", () => openStory(unit)),
+    miniPop(uiLabel("story", navLang(unit)), uiLabel("storyDesc", navLang(unit)), ICONS.book, "from-indigo-500 to-fuchsia-600", () => openStory(unit, user?.id)),
     miniPop(uiLabel("call", navLang(unit)), uiLabel("callDesc", navLang(unit)), SKILL_META.speaking.icon, "from-sky-500 to-cyan-600",
       () => openVoiceCall({ title: unit.title, level: unit.level, label: "Videollamada", targetLang: unit.language || "en", userId: user?.id })),
     grammarInputPop(unit, user),

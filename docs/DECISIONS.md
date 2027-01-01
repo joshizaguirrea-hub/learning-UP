@@ -393,3 +393,53 @@ _Ultima actualizacion: 2026-12-31 · Autor: Horus_
     solo se excluye lo etiquetado `reading`.
 
 _Ultima actualizacion: 2026-12-31 · Autor: Horus_
+
+## ADR-014 — Tocar palabras para guardarlas, en TODO el contenido de lectura
+
+- **Estado:** Aceptada (2026-12-31)
+- **Contexto:** El tap-to-translate (ADR-011/012) solo vivia en Reading Lab.
+  Joshua probo "Cuento" (features/story.js) y no pudo guardar palabras ahi --
+  pidio explicitamente que la funcion este disponible "para todo el
+  contenido", no solo una pantalla.
+- **Decision:**
+  1. Se extrajo el tokenizer (texto -> palabras tocables) de reading-lab.js a
+     un modulo compartido nuevo, `features/tappable-text.js`
+     (`tappableParagraph(text, {lang, userId, unit, className})`), para que
+     cualquier pantalla lo use sin duplicar la logica de separar palabras de
+     puntuacion/espacios.
+  2. Se conecto en TRES pantallas mas, todas las que muestran un PASAJE de
+     prosa en el idioma meta para leer:
+     - `features/story.js` ("Cuento de la unidad"): `openStory(unit, userId)`
+       gano un segundo parametro (antes no sabia quien era el alumno). Se
+       actualizaron sus 2 llamadores (`map.js`, `unit-content.js`).
+     - `features/close-reading.js` (analisis literario C1/C2): junta pasajes
+       de VARIAS unidades, asi que `gatherPassages()` ahora guarda tambien
+       `unitId` y `lang` de cada una (antes solo el TITULO de la unidad como
+       texto suelto) para que la palabra caiga en el cuaderno de la unidad
+       CORRECTA. `openCloseReading(userId)` gano su parametro; se planto
+       `userId` de punta a punta: `main.js` (ruta `/mas` ahora pasa el
+       usuario a `renderMore`) -> `more-screen.js` (`renderMore(container,
+       user)`) -> `openCloseReading(user?.id)`. Antes esta pantalla ni
+       siquiera tenia nocion de que usuario la abria.
+     - `features/listening-lab.js`: la transcripcion que se revela al
+       terminar el ejercicio (antes texto plano) ahora es tocable.
+  3. NO se toco: burbujas de chat en vivo (conversacion/entrevista/roleplay,
+     cambian constantemente, no son "texto para estudiar" fijo), ni las
+     pantallas que YA usan `<span>` de colores para otra cosa --
+     `speaking.js`, `reading-aloud.js`, `dictogloss.js` marcan acierto/error
+     de pronunciacion o dictado letra por letra; envolver esas MISMAS
+     palabras en un segundo sistema de `<span>` tocable chocaria
+     visualmente con ese color-coding. Si Joshua los quiere cubiertos
+     tambien, es una decision aparte (hay que resolver el choque visual
+     primero, no es un simple copy-paste de `tappableParagraph`).
+- **Consecuencias:**
+  - (+) Una sola pieza (`tappable-text.js`) mantiene el comportamiento
+    identico en las 4 pantallas -- un fix futuro (ej. un bug en el
+    tokenizer) se arregla una vez, no 4.
+  - (+) `close-reading.js` y `story.js` ahora reciben `userId` de verdad por
+    primera vez, lo que deja la puerta abierta a futuras features que
+    necesiten saber quien esta leyendo (antes ninguna de las dos lo sabia).
+  - (-) Persiste el hueco en pantallas con color-coding propio (ver arriba);
+    "todo el contenido" no incluye esas 3 pantallas todavia.
+
+_Ultima actualizacion: 2026-12-31 · Autor: Horus_

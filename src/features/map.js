@@ -121,7 +121,7 @@ export async function renderMap(container, user) {
       label: "Cuento", sub: "Lee y escucha",
       state: unitUnlocked ? "action" : "locked", pos: pos++,
       icon: unitUnlocked ? ICONS.book : ICONS.lock,
-      onClick: unitUnlocked ? () => openStory(unit) : null,
+      onClick: unitUnlocked ? () => openStory(unit, user.id) : null,
     }));
 
     // --- Test final (habilita al terminar las competencias) ---------------

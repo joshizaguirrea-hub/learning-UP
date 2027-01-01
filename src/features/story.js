@@ -18,6 +18,7 @@ import { ICONS } from "../ui/icons.js";
 import { BYMAX_WORKER_URL, bymaxAiEnabled } from "../config/bymax.js";
 import { sagaForLevel } from "../data/sagas.js";
 import { unitsForLevel } from "../data/units/index.js";
+import { tappableParagraph } from "./tappable-text.js";
 
 /** Clave de continuidad de la saga por nivel (recap del ultimo capitulo). */
 const recapKey = (level) => "linguapath.saga." + level + ".recap";
@@ -64,24 +65,31 @@ function toSentences(text) {
     .filter(Boolean);
 }
 
-/** Renderiza un texto (parrafos) dentro de un contenedor. */
-function renderText(host, text) {
+/** Renderiza un texto (parrafos) dentro de un contenedor. Cada palabra del
+ * idioma META es tocable (ver features/tappable-text.js) -- pedido real de
+ * Joshua: "la opcion de guardar la palabra [debe] estar habilitada para todo
+ * el contenido", no solo en Reading Lab. La linea "MORAL:" es en ESPANOL (L1
+ * del alumno), asi que se queda como texto plano: traducir espanol a espanol
+ * no tiene sentido. */
+function renderText(host, text, lang, userId, unit) {
   const paras = String(text).split(/\n{2,}|\n/).map((p) => p.trim()).filter(Boolean);
   host.replaceChildren(...paras.map((p) => {
     const moral = /^moral\s*:/i.test(p);
-    return el("p", {
-      class: moral
-        ? "mt-3 text-sm text-amber-200 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-2"
-        : "text-slate-100 leading-relaxed mt-2",
-    }, p);
+    if (moral) {
+      return el("p", {
+        class: "mt-3 text-sm text-amber-200 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-2",
+      }, p);
+    }
+    return tappableParagraph(p, { lang, userId, unit, className: "text-slate-100 leading-relaxed mt-2" });
   }));
 }
 
 /**
  * Abre el lector de cuentos de una unidad.
  * @param {object} unit - { title, level, vocab, lessons }
+ * @param {string} [userId] - para "Guardar en el cuaderno de la unidad" al tocar una palabra
  */
-export function openStory(unit) {
+export function openStory(unit, userId) {
   const close = () => { cancelCloud(); if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel(); overlay.remove(); };
   let currentText = baseReading(unit);
   const tts = unitTts(unit); // voz del idioma META (en | pt | it...)
@@ -157,7 +165,7 @@ export function openStory(unit) {
       const data = await res.json().catch(() => ({}));
       if (data && data.answer) {
         currentText = sanitizeStory(data.answer);
-        renderText(storyBox, currentText);
+        renderText(storyBox, currentText, tts, userId, unit);
         if (saga) saveRecap(unit.level, currentText.replace(/\n+/g, " ").slice(0, 380));
         status.textContent = (saga ? "Cap\u00edtulo " + chapterNum + " " : "") + "generado con IA - nivel " + (unit.level || "");
         readAloud();
@@ -208,6 +216,6 @@ export function openStory(unit) {
 
   document.body.append(overlay);
 
-  if (currentText) renderText(storyBox, currentText);
+  if (currentText) renderText(storyBox, currentText, tts, userId, unit);
   else storyBox.append(el("p", { class: "text-slate-400" }, "Esta unidad aun no tiene lectura. Prueba \"Cuento nuevo (IA)\"."));
 }

@@ -17,6 +17,7 @@ import { buildFeedbackDashboard } from "./feedback-dashboard.js";
 import { askBymax } from "../services/bymax-ai.js";
 import { getTeacherName } from "../ui/robot-prefs.js";
 import { bymaxAiEnabled } from "../config/bymax.js";
+import { tappableParagraph } from "./tappable-text.js";
 
 /** Junta pasajes de lectura de las unidades C1/C2 (los mas ricos para analizar). */
 function gatherPassages() {
@@ -28,15 +29,21 @@ function gatherPassages() {
       if (!reading) continue;
       for (const p of splitTexts(reading)) {
         if (p.body.length < 120) continue; // solo pasajes con sustancia
-        out.push({ title: p.title || l.title, body: p.body, unit: u.title, level: u.level });
+        out.push({
+          title: p.title || l.title, body: p.body, unit: u.title, unitId: u.id,
+          lang: u.language || "en", level: u.level,
+        });
       }
     }
   }
   return out;
 }
 
-/** Abre el close-reading en un overlay. */
-export function openCloseReading() {
+/**
+ * Abre el close-reading en un overlay.
+ * @param {string} [userId] - para "Guardar en el cuaderno de la unidad" al tocar una palabra
+ */
+export function openCloseReading(userId) {
   const passages = gatherPassages();
 
   const close = () => overlay.remove();
@@ -130,7 +137,12 @@ export function openCloseReading() {
 
     body.replaceChildren(
       el("div", { class: "rounded-xl bg-slate-950/60 border border-slate-700 p-3 max-h-52 overflow-y-auto" },
-        el("p", { class: "text-sm text-slate-200 whitespace-pre-line leading-relaxed" }, cr.body)),
+        ...String(cr.body).split(/\n{2,}|\n/).map((t) => t.trim()).filter(Boolean).map((t) =>
+          tappableParagraph(t, {
+            lang: passage.lang, userId,
+            unit: { id: passage.unitId, title: passage.unit, level: passage.level },
+            className: "text-sm text-slate-200 leading-relaxed",
+          }))),
       el("p", { class: "mt-4 text-xs uppercase tracking-wide text-violet-400 font-semibold" }, "Analiza por lentes"),
       el("div", { class: "mt-2 space-y-2" }, ...questionCards),
       status,

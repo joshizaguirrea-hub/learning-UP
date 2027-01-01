@@ -25,6 +25,7 @@ import { lessonForSkill } from "./skill-class.js";
 import { generateListening } from "../services/comprehension-ai.js";
 import { practiceEnd } from "../ui/practice-end.js";
 import { addToNotebook } from "../ui/notebook-store.js";
+import { tappableParagraph } from "./tappable-text.js";
 
 const PASS = 60; // % de comprension para aprobar
 
@@ -250,7 +251,7 @@ export function openListeningLab(unit, opts = {}) {
     const transcript = el("div", { class: "mt-4 rounded-2xl bg-white/5 border border-white/10 p-4 text-left" },
       el("p", { class: "text-xs uppercase tracking-wide text-slate-500 mb-1" }, "Transcripci\u00f3n"),
       story?.title ? el("p", { class: "font-bold text-sky-300" }, story.title) : null,
-      ...String(story?.body || "").split(/\n+/).map((p) => el("p", { class: "text-slate-100 leading-relaxed mt-1" }, p)),
+      ...String(story?.body || "").split(/\n+/).map((p) => tappableParagraph(p, { lang: unit.language || "en", userId, unit })),
       story?.moral ? el("p", { class: "mt-3 text-sm text-amber-200 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-2" }, "Moraleja: " + story.moral) : null);
 
     stage.replaceChildren(el("div", { class: "text-center py-2" },

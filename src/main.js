@@ -93,7 +93,7 @@ function setupRoutes() {
   on("/trabajo", () => requireAuth(() => renderJob(app)));
   on("/buscar-empleo", () => requireAuth((u) => renderJobSearch(app, u)));
   on("/cv", () => requireAuth((u) => renderCvCoach(app, u)));
-  on("/mas", () => requireAuth(() => renderMore(app)));
+  on("/mas", () => requireAuth((u) => renderMore(app, u)));
   on("/teacher", () => requireAuth((u) => renderTeacher(app, u)));
   on("/examen", () => requireAuth((u) => renderPlacement(app, u)));
   on("/unidad/:id", (params) => requireAuth((u) => renderUnit(app, params, u)));
