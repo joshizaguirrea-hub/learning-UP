@@ -1,9 +1,13 @@
 /**
  * features/more-screen.js — Pantalla "Mas" (#/mas): menu unico secundario.
  *
- * Agrupa lo que no son las 4 puertas principales (Plan, Profesores, Agenda,
- * Chat, Perfil, Ajustes) en UN solo lugar accesible desde la barra inferior.
- * Asi no hay "doble menu" (antes: fila en el inicio + barra abajo).
+ * Agrupa lo que no son las 4 puertas principales (Plan, Agenda, Chat, Perfil,
+ * Ajustes) en UN solo lugar accesible desde la barra inferior. Asi no hay
+ * "doble menu" (antes: fila en el inicio + barra abajo).
+ *
+ * NOTA: "Profesores" (marketplace de tutores humanos) se quito de este menu
+ * a proposito -- ver ADR-009 en docs/DECISIONS.md. No se reactive sin antes
+ * leer esa decision.
  */
 import { ICONS } from "../ui/icons.js";
 import { el, mount } from "../ui/dom.js";
@@ -26,7 +30,6 @@ const items = () => [
   { href: "#/guia", icon: ICONS.bulb, title: "C\u00f3mo funciona tu curso", desc: "Fases, competencias y como se aprueba" },
   { href: "#/perfil", icon: ICONS.user, title: "Mi perfil", desc: "Avatar, nivel y progreso" },
   { href: "#/plan", icon: ICONS.map, title: "Mi Plan", desc: "Tu ruta de aprendizaje" },
-  { href: "#/profesores", icon: ICONS.teachers, title: "Profesores", desc: "Encuentra un profe" },
   { href: "#/calendario", icon: ICONS.calendar, title: "Agenda", desc: "Tus clases y recordatorios" },
   { href: "#/chat", icon: ICONS.chat, title: "Chat con " + getTeacherName("course"), desc: "Escribe con " + getTeacherName("course") },
   { href: "#/ajustes", icon: ICONS.settings, title: "Ajustes", desc: "Texto, contraste, voz y mas" },

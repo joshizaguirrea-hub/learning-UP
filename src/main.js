@@ -21,7 +21,6 @@ import { renderUnit } from "./features/unit.js";
 import { renderLessonPlayer } from "./features/lesson-player.js";
 import { renderReview } from "./features/review.js";
 import { renderMap } from "./features/map.js";
-import { renderTeachers } from "./features/teachers.js";
 import { renderCalendar } from "./features/calendar.js";
 import { renderChat } from "./features/chat.js";
 import { renderSettings } from "./features/settings.js";
@@ -100,8 +99,7 @@ function setupRoutes() {
   on("/leccion/:id", (params) => requireAuth((u) => renderLessonPlayer(app, params, u)));
   on("/repaso", () => requireAuth((u) => renderReview(app, u)));
   on("/plan", () => requireAuth((u) => renderMap(app, u)));
-  on("/profesores", () => requireAuth(() => renderTeachers(app)));
-  on("/calendario", () => requireAuth(() => renderCalendar(app)));
+    on("/calendario", () => requireAuth(() => renderCalendar(app)));
   on("/chat", () => requireAuth(() => renderChat(app)));
   on("/ajustes", () => requireAuth((u) => renderSettings(app, u)));
   on("/guia", () => requireAuth(() => renderWelcomeGuide(app, () => go("/student"))));

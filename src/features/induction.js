@@ -15,7 +15,6 @@
  * un archivo real:
  *   - Clases por nivel / 6 competencias -> data/skill-meta.js (SKILL_META)
  *   - Tutor de IA del curso             -> ui/robot-prefs.js (role "course")
- *   - Profesores humanos (marketplace)  -> features/teachers.js (comingSoon)
  *   - Entrenamiento de entrevistas      -> features/interview.js (#/coach)
  *   - CV Coach / reestructuracion       -> features/cv-coach.js (#/cv)
  * tools/check_induction.py falla si alguno de estos deja de ser cierto.
@@ -106,16 +105,8 @@ export function renderInduction(container, onContinue) {
             "no solo en horario de clase.",
         }),
         pilar({
-          icon: ICONS.teachers, grad: "from-slate-500 to-slate-700",
-          title: "3. Profesores humanos 1 a 1",
-          badge: badge("MUY PRONTO", "bg-amber-500/20 text-amber-300 border border-amber-500/30"),
-          text: "Marketplace de profesores verificados que retoman tu plan " +
-            "exactamente donde lo dejaste. Lo estamos terminando: por ahora " +
-            "aprendes con el curso y la IA.",
-        }),
-        pilar({
           icon: ICONS.briefcase, grad: "from-emerald-500 to-teal-600",
-          title: "4. Entrenamiento de entrevistas laborales",
+          title: "3. Entrenamiento de entrevistas laborales",
           badge: badge("ESTRELLA", "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"),
           text: interviewName + " hace de reclutador y te entrevista en ingles " +
             "para el puesto real al que aspiras: empresa, seniority y hasta " +
@@ -124,7 +115,7 @@ export function renderInduction(container, onContinue) {
         }),
         pilar({
           icon: ICONS.download, grad: "from-fuchsia-500 to-pink-600",
-          title: "5. Reestructuracion de tu CV con IA",
+          title: "4. Reestructuracion de tu CV con IA",
           text: "Sube tu CV, dinos el puesto y las skills que piden: te " +
             "devolvemos un CV completo en ingles, optimizado para los " +
             "filtros ATS. Tambien puedes pulir una parte a la vez (resumen, " +

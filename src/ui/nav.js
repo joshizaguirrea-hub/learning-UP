@@ -27,7 +27,7 @@ export function setNavVisible(visible) {
 const NAV_ALIASES = {
   "/trabajo": ["/coach", "/cv", "/buscar-empleo"],
   "/curso": ["/bonus", "/unidad", "/leccion"],
-  "/mas": ["/plan", "/profesores", "/calendario", "/chat", "/ajustes", "/perfil"],
+  "/mas": ["/plan", "/calendario", "/chat", "/ajustes", "/perfil"],
 };
 
 /** Renderiza la barra inferior marcando la ruta activa. */

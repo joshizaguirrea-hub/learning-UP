@@ -136,9 +136,9 @@ posteriores (`002_...`, `003_...`), numeradas y ordenadas.
 - [ ] UI del examen + persistencia en Supabase.
 - [ ] Pruebas E2E (Playwright).
 
-**Fase 2 — Marketplace de profesores**
-- [ ] KYC (subida de documentos a Supabase Storage).
-- [ ] Agenda, reservas, bitacora, reviews.
+**Fase 2 — Marketplace de profesores (DESCARTADA, ver ADR-009)**
+- Se descarto por completo: no es parte de la vision del producto. No se
+  reactive sin releer `docs/DECISIONS.md`.
 
 **Fase 3 — Integraciones de pago**
 - [ ] Stripe (cuando haya ingresos/patrocinio), video embebido, IA.

@@ -158,3 +158,38 @@
     roadmap) una vez el segmento de Escritura cubra terreno suficiente.
 
 _Ultima actualizacion: 2026-11-23 · Autor: Horus_
+
+## ADR-009 — Se descarta el marketplace de profesores humanos (Fase 2)
+
+- **Estado:** Aceptada (2026-12-31)
+- **Contexto:** Desde el inicio del proyecto se planeo una "Fase 2" de
+  marketplace de profesores humanos verificados (agenda, reservas, KYC,
+  ranking, bitacora compartida con el plan del alumno). `docs/ANALISIS-
+  MERCADO.md` la nombraba como parte del diferenciador de posicionamiento
+  ("mejor que italki/Preply: el profesor ve tu plan y tu historial"), y
+  `features/teachers.js` existia como placeholder ("Coming soon") enlazado
+  desde el menu "Mas" y anunciado en `features/induction.js` (la pantalla de
+  bienvenida) como "Profesores humanos 1 a 1 -- MUY PRONTO". Al revisar el
+  roadmap completo buscando diferenciadores de producto, Joshua confirmo que
+  esto NO es parte de su vision: pidio sacarlo del codigo.
+- **Decision:** Se elimino `features/teachers.js` y toda referencia a la
+  ruta `/profesores` (router en `main.js`, menu en `features/more-screen.js`,
+  alias de navegacion en `ui/nav.js`). Se quito el pilar "Profesores humanos
+  1 a 1" de `features/induction.js` (y se renumeraron los pilares
+  restantes) y el check correspondiente de `tools/check_induction.py`.
+  `docs/ARCHITECTURE.md` marca la Fase 2 como descartada en vez de
+  pendiente.
+- **Consecuencias:**
+  - (+) El catalogo que la induccion le promete a un alumno nuevo ya no
+    menciona nada que no se vaya a construir -- sigue la regla de la casa de
+    "nada se promete de memoria" (ver docstring de induction.js).
+  - (+) Menos superficie de codigo muerto/placeholder que mantener.
+  - (-) `docs/ANALISIS-MERCADO.md` (seccion 6, "Nuestro diferenciador") sigue
+    mencionando la bitacora compartida con profesores como parte del
+    posicionamiento -- es un documento de ANALISIS historico, no se
+    reescribio linea por linea, pero esta ADR es la fuente de verdad: esa
+    pieza no se va a construir salvo que una decision nueva la reemplace.
+  - Si en el futuro se reconsidera, no empezar desde cero leyendo
+    `docs/ARCHITECTURE.md`: esta decision explica por que se quito.
+
+_Ultima actualizacion: 2026-12-31 · Autor: Horus_
