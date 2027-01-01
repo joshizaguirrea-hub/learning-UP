@@ -245,8 +245,13 @@ _Ultima actualizacion: 2026-12-31 · Autor: Horus_
 
 ## ADR-011 — Lectura interactiva: tocar cualquier palabra + guardarla al SRS
 
-- **Estado:** Aceptada (2026-12-31)
-- **Contexto:** Siguiente diferenciador de la lista (ver ADR-010 y docs/
+- **Estado:** Reemplazada por ADR-012 (2026-12-31). Joshua probo esta version
+  en vivo y senalo que guardar la palabra en un repaso (SRS) GLOBAL no crea
+  valor: se pierde entre cientos de tarjetas genericas sin contexto ("207
+  tarjetas de vocabulario" en su captura). El TAP-TO-TRANSLATE (puntos 4 y 5
+  de abajo) SI se queda -- eso funciono bien. Solo cambio el DESTINO del
+  boton "Guardar": ya no es el SRS, es el Cuaderno de la unidad.
+- **Contexto (historico):** Siguiente diferenciador de la lista (ver ADR-010 y docs/
   ANALISIS-MERCADO.md, inspirado en LingQ/Beelinguapp): antes, en el Reading
   Lab, solo las 12 palabras del glosario de la unidad eran tocables (y solo
   para oirlas). El resto del texto era texto plano -- si el alumno no
@@ -302,5 +307,55 @@ _Ultima actualizacion: 2026-12-31 · Autor: Horus_
     las palabras personales no compiten como opciones incorrectas de otras
     tarjetas. No afecta la funcionalidad, solo varia un poco menos la
     variedad de opciones para esas tarjetas en particular.
+
+_Ultima actualizacion: 2026-12-31 · Autor: Horus_
+
+## ADR-012 — Lectura interactiva, version simple: al Cuaderno de la unidad (no al SRS)
+
+- **Estado:** Aceptada (2026-12-31). Reemplaza a ADR-011.
+- **Contexto:** Joshua probo la v1 (ADR-011, palabra -> `reading_vocab` +
+  `srs_cards`, aparece en "Repaso") y dio feedback directo con captura: el
+  repaso mostraba "207 tarjetas de vocabulario" y la palabra nueva se perdia
+  ahi dentro, sin contexto ni visibilidad real -- "esto no crea valor". Pidio
+  que la palabra caiga al **Cuaderno de la unidad** en su lugar: una pantalla
+  que YA existe (`features/notebook.js` + `ui/notebook-store.js`), es POR
+  UNIDAD (no una bolsa global de cientos de tarjetas) y es donde el alumno ya
+  sabe que vive "el vocabulario que me falta" (la profe ya lo llena ahi al
+  terminar cada clase).
+- **Decision:**
+  1. El tap-to-translate (tocar una palabra del texto -> ventanita con
+     traduccion instantanea) se queda IGUAL -- eso funciono bien, es lo que
+     se mantiene de ADR-011.
+  2. El boton "Guardar" ya NO llama a `services/reading-vocab.js` (borrado,
+     junto con `core/reading-vocab.js`): llama a `addToNotebook()`
+     (`ui/notebook-store.js`, YA EXISTIA, localStorage) con
+     `vocabSuggested: [{ word, note: traduccion }]` y `skill: "reading"` --
+     MISMA funcion y MISMO formato que ya usa `reading-lab.js` para anotar
+     errores de comprension (`addToNotebook` con meta `{unitId, title,
+     level, lang, skill}`, ver esa llamada unas lineas mas abajo en el mismo
+     archivo). Cero tablas nuevas, cero red: la funcion que hacia falta ya
+     estaba escrita.
+  3. Se revirtieron los cambios de ADR-011 en `features/review.js` (ya NO
+     mezcla vocabulario personal -- vuelve a ser 100% catalogo estatico,
+     como siempre) y `features/settings.js` ("Reiniciar progreso" ya no
+     llama `resetReadingVocab`).
+  4. `sql/009_reading_vocab.sql` se deja en el repo como registro historico
+     (Joshua ya la corrio en su Supabase -- borrar el archivo dejaria una
+     tabla real sin ninguna migracion que la explique). Se agrego
+     `sql/010_drop_reading_vocab.sql`, OPCIONAL, para quien quiera borrar esa
+     tabla ya sin uso de su base de datos. No es obligatoria: la tabla vacia
+     es inofensiva.
+- **Consecuencias:**
+  - (+) Menos piezas moviles: una tabla Supabase menos en uso, dos archivos
+    menos que mantener, reusa codigo que ya existia y ya estaba probado.
+  - (+) La palabra guardada ahora es VISIBLE de forma contextual: aparece en
+    el Cuaderno de ESA unidad, junto a los errores y el vocabulario que la
+    profe ya le senalo -- un solo lugar, no dos sistemas de "vocabulario
+    pendiente" compitiendo (SRS vs. Cuaderno).
+  - (-) El vocabulario guardado desde lectura ya NO entra al repaso espaciado
+    (SRS): no hay repeticion programada para esas palabras, solo quedan
+    anotadas en el cuaderno para que el alumno las repase leyendolas. Si en
+    el futuro se quiere repeticion espaciada real para el cuaderno, seria una
+    decision nueva (el cuaderno hoy es solo una lista, sin fechas `due`).
 
 _Ultima actualizacion: 2026-12-31 · Autor: Horus_

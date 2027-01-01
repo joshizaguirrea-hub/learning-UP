@@ -7,7 +7,6 @@
 import { updateDisplayName, logout, currentUser } from "../services/auth.js";
 import { resetCourseProgress } from "../services/course.js";
 import { resetSrsCards } from "../services/srs.js";
-import { resetReadingVocab } from "../services/reading-vocab.js";
 import { updateStudentProfile } from "../services/profiles.js";
 import { getAccent, setAccent, ACCENTS, getTextSize, setTextSize, TEXT_SIZES,
   getHighContrast, setHighContrast, getAutoplay, setAutoplay, getSfxOn, setSfxOn,
@@ -175,16 +174,14 @@ export function renderSettings(container, user) {
 
   async function doReset() {
     resetActions.replaceChildren(el("p", { class: "text-sm text-slate-400" }, "Reiniciando..."));
-    const [c, s, rv] = await Promise.all([
-      resetCourseProgress(user.id), resetSrsCards(user.id), resetReadingVocab(user.id),
-    ]);
+    const [c, s] = await Promise.all([resetCourseProgress(user.id), resetSrsCards(user.id)]);
     await updateStudentProfile(user.id, { streak: 0, last_active: null });
-    if (!c.ok || !s.ok || !rv.ok) {
-      mount(resetMsg, msg(false, (c.error || s.error || rv.error || "No se pudo reiniciar.")));
+    if (!c.ok || !s.ok) {
+      mount(resetMsg, msg(false, (c.error || s.error || "No se pudo reiniciar.")));
       resetIdle();
       return;
     }
-    const total = (c.count || 0) + (s.count || 0) + (rv.count || 0);
+    const total = (c.count || 0) + (s.count || 0);
     if (total === 0) {
       // No hubo error pero no se borro nada -> casi siempre falta politica DELETE (RLS).
       mount(resetMsg, msg(false,

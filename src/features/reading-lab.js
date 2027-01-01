@@ -128,11 +128,11 @@ export function openReadingLab(unit, opts = {}) {
           tabindex: "0",
           role: "button",
           "aria-label": "Traducir \"" + tok + "\"",
-          onclick: () => openWordPopover({ word: tok, lang, example: text, userId: userIdForSave }),
+          onclick: () => openWordPopover({ word: tok, lang, example: text, userId: userIdForSave, unit }),
           onkeydown: (e) => {
             if (e.key === "Enter" || e.key === " ") {
               e.preventDefault();
-              openWordPopover({ word: tok, lang, example: text, userId: userIdForSave });
+              openWordPopover({ word: tok, lang, example: text, userId: userIdForSave, unit });
             }
           },
         }, tok);
