@@ -19,7 +19,16 @@ export function buildPassport(units, progressMap = {}) {
     const test = (unit.lessons || []).find((l) => l.kind === "test");
     const entry = test ? progressMap[test.id] : null;
     const earned = !!entry && entry.status === "done";
-    return { unit, earned, stampedAt: earned ? (entry.completedAt || null) : null };
+    return {
+      unit,
+      earned,
+      stampedAt: earned ? (entry.completedAt || null) : null,
+      // Puntaje REAL del examen (no el 100 fijo de las clases conversacionales
+      // -- ver lesson-player.js: completeLesson(..., Math.round(ratio*100))).
+      // Usado para el certificado de nivel (core/certificate.js): un
+      // promedio honesto, no inventado.
+      score: earned && typeof entry.score === "number" ? entry.score : null,
+    };
   });
 }
 

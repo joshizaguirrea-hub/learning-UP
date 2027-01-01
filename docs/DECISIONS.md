@@ -193,3 +193,52 @@ _Ultima actualizacion: 2026-11-23 · Autor: Horus_
     `docs/ARCHITECTURE.md`: esta decision explica por que se quito.
 
 _Ultima actualizacion: 2026-12-31 · Autor: Horus_
+
+## ADR-010 — Certificado de nivel descargable (PDF via window.print, sin librerias)
+
+- **Estado:** Aceptada (2026-12-31)
+- **Contexto:** Buscando diferenciadores reales contra la competencia (ver
+  docs/ANALISIS-MERCADO.md), se identifico que nadie combina el enfoque
+  profesional que ya tiene la app (CV Coach + simulador de entrevistas) con
+  una credencial de nivel compartible, al estilo Duolingo English Test pero
+  honesta sobre lo que es (no un examen de certificacion internacional).
+  Joshua eligio: se gana al completar un NIVEL MCER completo (no por unidad
+  individual), formato PDF con diseno formal, y el texto incluye el promedio
+  real de los examenes del nivel (no un generico "completado").
+- **Decision:**
+  1. `core/passport.js` (`buildPassport`) ahora tambien devuelve el `score`
+     real de cada sello (el de `completeLesson` del Test final, ver
+     lesson-player.js) -- antes solo devolvia si estaba ganado o no.
+  2. `core/certificate.js` (nuevo, puro): `levelCertificateData(entries)`
+     decide si un nivel esta 100% sellado y calcula el promedio SOLO si hay
+     puntajes numericos reales (nunca inventa un numero).
+  3. `features/certificate-document.js` (nuevo): genera el HTML del
+     certificado e imprime via iframe oculto + `window.print()` -- MISMO
+     patron ya probado en `features/cv-document.js` (`printCv`): sin
+     libreria de PDF (pesan cientos de KB y esta app no tiene empaquetador),
+     $0 de costo, funciona offline. El usuario elige "Guardar como PDF" en
+     el dialogo nativo del navegador.
+  4. `features/certificate.js` (nuevo, ruta `#/certificado/:lang/:level`):
+     NUNCA confia en la URL -- vuelve a calcular la elegibilidad desde el
+     progreso real del usuario con `unitsForLevel()` (SIN fallback a otro
+     nivel, a diferencia de `unitsForCourse()` que si lo hace para "Mi
+     curso"; usar ese fallback aqui certificaria un nivel con las unidades
+     de otro). Si el nivel no esta completo, muestra un estado vacio en vez
+     del certificado.
+  5. `features/passport.js`: cuando un nivel MCER queda 100% sellado, su
+     pagina del pasaporte suma un enlace "Descargar tu certificado de nivel".
+  6. El certificado SIEMPRE incluye un aviso: no es un examen de
+     certificacion internacional oficial (Cambridge/TOEFL/IELTS) -- regla de
+     la casa de no prometer de mas (mismo espiritu que check_induction.py).
+- **Consecuencias:**
+  - (+) Diferenciador nuevo con costo marginal $0 (reusa infraestructura ya
+    probada: el iframe-print de cv-document.js, el sistema de sellos de
+    passport.js).
+  - (+) Honesto: el puntaje es real o no aparece; nunca se inventa.
+  - (-) El marketplace de profesores (ADR-009) habria sido, segun el propio
+    `docs/ANALISIS-MERCADO.md`, un diferenciador mas dificil de copiar; el
+    certificado es mas facil de igualar por la competencia. Se eligio de
+    todas formas por ser de bajo costo y encajar con el pilar profesional
+    (CV Coach + entrevistas) que la app ya tiene.
+
+_Ultima actualizacion: 2026-12-31 · Autor: Horus_

@@ -27,6 +27,7 @@ import { renderSettings } from "./features/settings.js";
 import { renderWelcomeGuide } from "./features/welcome-guide.js";
 import { renderInduction } from "./features/induction.js";
 import { renderPassport } from "./features/passport.js";
+import { renderCertificate } from "./features/certificate.js";
 import { renderQuality } from "./features/quality.js";
 import { renderCompetency } from "./features/competency.js";
 import { renderProfile } from "./features/profile.js";
@@ -118,6 +119,7 @@ function setupRoutes() {
   on("/bonus", () => requireAuth((u) => renderBonus(app, u)));
   on("/bonus/:id", (params) => requireAuth((u) => renderBonusDeck(app, params, u)));
   on("/pasaporte", () => requireAuth((u) => renderPassport(app, u)));
+  on("/certificado/:lang/:level", (params) => requireAuth((u) => renderCertificate(app, params, u)));
   on("/coach", () => requireAuth((u) => renderSpeakingCoach(app, u)));
   on("/escritura", () => requireAuth((u) => renderKanaLab(app, u)));
   onNotFound(renderHome);

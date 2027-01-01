@@ -46,7 +46,7 @@ export async function renderPassport(container, user) {
       title: "Tu pasaporte", subtitle: languageName(lang),
     }),
     summaryCard(totalEarned, passport.length),
-    ...levels.map((lv) => levelPage(lv, byLevel.get(lv))),
+    ...levels.map((lv) => levelPage(lv, byLevel.get(lv), lang)),
     passport.length === 0 ? passportEmpty() : null));
   focusMainHeading(container);
 }
@@ -67,17 +67,32 @@ function summaryCard(earned, total) {
     el("p", { class: "mt-3 text-sm text-slate-300" }, msg));
 }
 
-/** Una "pagina" del pasaporte: un nivel MCER con sus sellos (ganados o no). */
-function levelPage(level, entries) {
+/** Una "pagina" del pasaporte: un nivel MCER con sus sellos (ganados o no).
+ * Si el nivel quedo 100% sellado, se suma el acceso a su certificado
+ * descargable (ver features/certificate.js) -- diferenciador pedido por
+ * Joshua, ver docs/DECISIONS.md. */
+function levelPage(level, entries, lang) {
   const info = CEFR_INFO[level] || {};
   const earnedHere = entries.filter((e) => e.earned).length;
+  const levelComplete = entries.length > 0 && earnedHere === entries.length;
   return el("section", { class: "rounded-2xl bg-slate-900 border border-slate-800 p-5" },
     el("div", { class: "flex items-center justify-between flex-wrap gap-2 mb-4" },
       el("div", {},
         el("h2", { class: "font-bold text-lg text-slate-100" }, "Nivel " + level + (info.label ? " \u00b7 " + info.label : "")),
         info.blurb ? el("p", { class: "text-xs text-slate-500 mt-0.5" }, info.blurb) : null),
       el("span", { class: "text-xs font-bold px-2.5 py-1 rounded-full bg-white/5 text-slate-300" }, `${earnedHere}/${entries.length}`)),
-    el("div", { class: "grid grid-cols-3 sm:grid-cols-4 gap-4" }, ...entries.map((e, i) => stamp(e, i))));
+    el("div", { class: "grid grid-cols-3 sm:grid-cols-4 gap-4" }, ...entries.map((e, i) => stamp(e, i))),
+    levelComplete ? certificateLink(lang, level) : null);
+}
+
+/** Acceso al certificado descargable de un nivel ya 100% completo. */
+function certificateLink(lang, level) {
+  return el("a", {
+    href: "#/certificado/" + lang + "/" + level,
+    class: "mt-4 flex items-center justify-center gap-2 rounded-xl border border-indigo-500/40 " +
+      "bg-indigo-500/10 text-indigo-200 font-semibold text-sm px-4 py-2.5 hover:bg-indigo-500/20 " +
+      "focus:outline focus:outline-2 focus:outline-indigo-400",
+  }, el("span", { class: "w-4 h-4", html: ICONS.download }), "Descargar tu certificado de nivel " + level);
 }
 
 /** Un sello circular: color + emoji + check si se gano; gris + candado si no. */
